@@ -8,6 +8,7 @@
   "commit": false,
   "commitConvention": "none",
   "contributorsPerLine": 7,
+  "contributorTemplate": "<td align=\"center\" valign=\"top\" width=\"<%= options.wrapperWidth %>\"><a href=\"<%= contributor.profile %>\"><img src=\"<%= contributor.avatar_url %>?s=<%= options.imageSize %>\" width=\"<%= options.imageSize %>px;\" alt=\"<%= contributor.name %>\"/><br /><sub><b><%= contributor.name %></b></sub></a></td>",
   "contributors": [
     {
       "login": "JBGilliard",

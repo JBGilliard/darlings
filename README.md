@@ -59,7 +59,7 @@ Report a security problem as [SECURITY.md](SECURITY.md) describes. Follow the [c
 <table>
   <tbody>
     <tr>
-      <td align="center" valign="top" width="14.28%"><a href="https://github.com/JBGilliard"><img src="https://github.com/JBGilliard.png?s=100" width="100px;" alt="JB Gilliard"/><br /><sub><b>JB Gilliard</b></sub></a><br /><a href="https://github.com/JBGilliard/darlings/commits?author=JBGilliard" title="Code">💻</a> <a href="https://github.com/JBGilliard/darlings/commits?author=JBGilliard" title="Documentation">📖</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/JBGilliard"><img src="https://github.com/JBGilliard.png?s=100" width="100px;" alt="JB Gilliard"/><br /><sub><b>JB Gilliard</b></sub></a></td>
     </tr>
   </tbody>
 </table>
