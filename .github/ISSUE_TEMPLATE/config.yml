@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question or idea
+    url: https://github.com/JBGilliard/darlings/discussions
+    about: Ask a question or start a discussion.
+  - name: Security problem
+    url: https://github.com/JBGilliard/darlings/security/advisories/new
+    about: Report a vulnerability in private. Do not open an issue.

@@ -1,0 +1,51 @@
+name: PR title
+
+on:
+  pull_request_target:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  pull-requests: read
+
+jobs:
+  conventional-commit:
+    name: Conventional Commit title
+    runs-on: ubuntu-latest
+    steps:
+      - uses: amannn/action-semantic-pull-request@v5
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          types: |
+            feat
+            fix
+            perf
+            refactor
+            test
+            docs
+            build
+            ci
+            chore
+          scopes: |
+            format
+            core
+            import
+            export
+            cli
+            app
+            ui
+            spec
+            repo
+          requireScope: false
+          subjectPattern: ^[a-z0-9].*[^.]$
+          subjectPatternError: |
+            The subject "{subject}" must start in lowercase and must not end with a period.
+
+      - name: Check the title length
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          if [ "${#TITLE}" -gt 72 ]; then
+            echo "The title has ${#TITLE} characters. The maximum is 72."
+            exit 1
+          fi

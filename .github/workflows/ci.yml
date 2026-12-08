@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: check (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux libraries for Tauri
+        if: runner.os == 'Linux' && hashFiles('app/src-tauri/tauri.conf.json') != ''
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - name: Install Rust toolchain
+        run: rustup toolchain install
+
+      - uses: Swatinem/rust-cache@v2
+        if: hashFiles('Cargo.toml') != ''
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: just,typos,cargo-deny
+
+      - uses: pnpm/action-setup@v4
+        if: hashFiles('app/package.json') != ''
+        with:
+          package_json_file: app/package.json
+
+      - uses: actions/setup-node@v4
+        if: hashFiles('app/package.json') != ''
+        with:
+          node-version: lts/*
+          cache: pnpm
+          cache-dependency-path: app/pnpm-lock.yaml
+
+      - name: Install JavaScript dependencies
+        if: hashFiles('app/package.json') != ''
+        run: pnpm --dir app install --frozen-lockfile
+
+      - name: Run checks
+        run: just check

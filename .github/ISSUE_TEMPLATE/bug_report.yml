@@ -1,0 +1,58 @@
+name: Bug report
+description: Something in Darlings does not work as it should.
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Write the title as a plain statement of the problem.
+        Do not attach a real manuscript. Use synthetic text.
+  - type: textarea
+    id: steps
+    attributes:
+      label: What you did
+      description: List the steps, in order.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+      description: Include the full text of any error message.
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - macOS
+        - Windows
+        - Linux
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Darlings version
+      description: Give the version number, or the commit hash if you built it from source.
+    validations:
+      required: true
+  - type: textarea
+    id: project
+    attributes:
+      label: Minimal project
+      description: If you can, attach a small project with synthetic text that shows the bug.
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: Nothing that I attached contains text that I want to keep private.
+          required: true

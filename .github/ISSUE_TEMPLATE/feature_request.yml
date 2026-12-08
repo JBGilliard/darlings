@@ -1,0 +1,42 @@
+name: Feature request
+description: Ask for new behavior.
+labels: ["feature", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Write the title as a plain statement of the request.
+        Read the product principles in the README first.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What can you not do today? Say who is affected and when.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: Describe what Darlings should do.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: Describe the ways that you work around the problem today, and other designs that you considered.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Project format
+        - Core
+        - Import
+        - Export and compile
+        - Command line
+        - App
+        - Not sure
+    validations:
+      required: true
