@@ -1,50 +1,27 @@
 name: PR title
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, synchronize, reopened]
 
 permissions:
-  pull-requests: read
+  contents: read
 
 jobs:
   conventional-commit:
     name: Conventional Commit title
     runs-on: ubuntu-latest
     steps:
-      - uses: amannn/action-semantic-pull-request@v5
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          types: |
-            feat
-            fix
-            perf
-            refactor
-            test
-            docs
-            build
-            ci
-            chore
-          scopes: |
-            format
-            core
-            import
-            export
-            cli
-            app
-            ui
-            spec
-            repo
-          requireScope: false
-          subjectPattern: ^[a-z0-9].*[^.]$
-          subjectPatternError: |
-            The subject "{subject}" must start in lowercase and must not end with a period.
-
-      - name: Check the title length
+      - name: Check the title
         env:
           TITLE: ${{ github.event.pull_request.title }}
         run: |
+          pattern='^(feat|fix|perf|refactor|test|docs|build|ci|chore)(\((format|core|import|export|cli|app|ui|spec|repo)\))?!?: [a-z0-9].*[^.]$'
+          if ! printf '%s\n' "$TITLE" | grep -Eq "$pattern"; then
+            echo "The title does not follow Conventional Commits: $TITLE"
+            echo "Use: <type>(<scope>): <subject>. The subject starts in lowercase and has no final period."
+            exit 1
+          fi
           if [ "${#TITLE}" -gt 72 ]; then
             echo "The title has ${#TITLE} characters. The maximum is 72."
             exit 1
