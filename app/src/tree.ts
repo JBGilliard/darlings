@@ -42,23 +42,33 @@ export function visibleRows(nodes: NodeView[], expanded: ReadonlySet<string>): R
   return rows;
 }
 
-/** The scenes of the manuscript in reading order. */
-export function sceneOrder(nodes: NodeView[]): string[] {
+/** The folders and scenes of the manuscript in reading order, each folder before its children. */
+export function readingOrder(nodes: NodeView[]): NodeView[] {
   const byParent = new Map<string, NodeView[]>();
   for (const node of nodes) {
     const list = byParent.get(node.parent);
     if (list) list.push(node);
     else byParent.set(node.parent, [node]);
   }
-  const ids: string[] = [];
+  const ordered: NodeView[] = [];
   const walk = (parent: string) => {
     for (const node of byParent.get(parent) ?? []) {
-      if (node.kind === "scene") ids.push(node.id);
-      else if (node.kind === "folder") walk(node.id);
+      if (node.kind === "scene") ordered.push(node);
+      else if (node.kind === "folder") {
+        ordered.push(node);
+        walk(node.id);
+      }
     }
   };
   walk(MANUSCRIPT);
-  return ids;
+  return ordered;
+}
+
+/** The scenes of the manuscript in reading order. */
+export function sceneOrder(nodes: NodeView[]): string[] {
+  return readingOrder(nodes)
+    .filter((node) => node.kind === "scene")
+    .map((node) => node.id);
 }
 
 /** True if `id` is `ancestor` or lies below it. */

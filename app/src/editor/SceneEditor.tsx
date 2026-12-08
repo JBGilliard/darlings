@@ -31,7 +31,7 @@ function wordsIn(editor: Editor): number {
 }
 
 /** Loads the text of a scene and shows it in the editor. */
-export function SceneEditor({ id }: { id: string }) {
+export function SceneEditor({ id, embedded = false }: { id: string; embedded?: boolean }) {
   const [doc, setDoc] = useState<DocNode | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
 
@@ -50,11 +50,32 @@ export function SceneEditor({ id }: { id: string }) {
 
   if (failure) return <p className="editor-message">{failure}</p>;
   if (!doc) return <div className="editor-loading" />;
-  return <Writer key={id} id={id} doc={doc} />;
+  return <Writer key={id} id={id} doc={doc} embedded={embedded} />;
 }
 
-function Writer({ id, doc }: { id: string; doc: DocNode }) {
+/**
+ * The editor of one scene. In the combined view the editor is embedded: it does
+ * not take focus when it opens, and the find bar is not part of it.
+ */
+export function Writer({
+  id,
+  doc,
+  embedded = false,
+}: {
+  id: string;
+  doc: DocNode;
+  embedded?: boolean;
+}) {
   const find = useInterface((state) => state.find);
+
+  // Declared before the editor, so that it runs first when the editor goes away:
+  // the pending change is read while the editor still exists.
+  useEffect(
+    () => () => {
+      void useProject.getState().flush();
+    },
+    [],
+  );
 
   const editor = useEditor({
     extensions,
@@ -70,6 +91,13 @@ function Writer({ id, doc }: { id: string; doc: DocNode }) {
         return false;
       },
     },
+    onFocus: ({ editor: focused }) => {
+      if (!embedded) return;
+      const project = useProject.getState();
+      if (project.selected !== id) {
+        void project.select(id).then(() => project.setLiveWords(wordsIn(focused)));
+      }
+    },
     onUpdate: ({ editor: updated }) => {
       useProject
         .getState()
@@ -78,15 +106,15 @@ function Writer({ id, doc }: { id: string; doc: DocNode }) {
   });
 
   useEffect(() => {
-    if (!editor) return;
+    if (!editor || embedded) return;
     useProject.getState().setLiveWords(wordsIn(editor));
     if (!useProject.getState().renaming) editor.commands.focus("end");
-  }, [editor]);
+  }, [editor, embedded]);
 
   if (!editor) return null;
   return (
-    <div className="editor">
-      {find && <FindBar editor={editor} />}
+    <div className={embedded ? "editor embedded" : "editor"}>
+      {find && !embedded && <FindBar editor={editor} />}
       <BubbleMenu editor={editor} className="bubble" options={{ placement: "top" }}>
         <button
           type="button"

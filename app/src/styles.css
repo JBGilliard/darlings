@@ -867,3 +867,36 @@ button.card-title {
   padding: 0;
   text-align: left;
 }
+
+/* ---- combined view */
+
+.combined {
+  padding: 3.5rem 2rem 40vh;
+}
+
+.combined-folder,
+.combined-title {
+  max-width: 38rem;
+  margin: 0 auto;
+  font-family: var(--serif);
+}
+
+.combined-folder {
+  margin-top: 3rem;
+  margin-bottom: 1rem;
+  font-size: 1.6rem;
+  font-weight: 600;
+}
+
+.combined-title {
+  margin-top: 2rem;
+  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.editor.embedded {
+  padding: 0.5rem 0 0;
+}
