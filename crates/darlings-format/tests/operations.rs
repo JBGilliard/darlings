@@ -975,3 +975,22 @@ fn ids_stay_the_same_through_all_operations() {
     assert_eq!(project.manifest().id, project_id);
     assert!(project.manifest().node(&id(THE_INN)).is_some());
 }
+
+// ---- settings
+
+#[test]
+fn update_settings_changes_the_targets_and_keeps_the_binder() {
+    let (_dir, mut project) = open();
+    let binder = project.manifest().binder.clone();
+    project
+        .update_settings(|manifest| {
+            manifest.targets.words = Some(120_000);
+            manifest.id = id(UNUSED);
+            manifest.binder.clear();
+        })
+        .expect("update");
+    assert_eq!(project.manifest().targets.words, Some(120_000));
+    assert_eq!(project.manifest().binder, binder);
+    assert_ne!(project.manifest().id, id(UNUSED));
+    reopen(&project);
+}
