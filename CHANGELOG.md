@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.0 (2026-12-08)
+
+
+### Added
+
+* **format:** read, validate and write projects ([#32](https://github.com/JBGilliard/darlings/issues/32)) ([5161a9c](https://github.com/JBGilliard/darlings/commit/5161a9c7fc741697f966b2ad02f0090e82f678c2))
+
+## Changelog
+
 All notable changes to Darlings are recorded in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The project follows [Semantic Versioning](https://semver.org/). [release-please](https://github.com/googleapis/release-please) maintains this file from the commit history.
