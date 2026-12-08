@@ -183,6 +183,8 @@ A producer MUST write the keys in this order: the top-level keys, `[targets]`, `
 
 A consumer MUST accept any order that TOML allows.
 
+A producer MUST write every string value as a TOML basic string, with double quotes and with the escapes that TOML defines. A producer MUST omit a key that has the default value. A producer MUST write unknown keys after the known keys of the same table, in their original order.
+
 ## 4. The binder
 
 The binder is the ordered tree of folders and scenes. The manifest stores it as a flat list of nodes. Each node names its parent. The position of a node in the list gives its order among its siblings.
@@ -591,7 +593,7 @@ If the node is a folder, the producer cuts each node below it in the same operat
 To restore a record of the kind `scene`, `folder` or `file`, a producer does these steps in this order:
 
 1. Find the new parent. If `cut.from` is the ID of a folder in the binder, use it. If it is a section name, use that section. If it is the ID of a record in the graveyard, restore that record first, then use it. If `cut.from` is the ID of nothing, use the `cut.section` at the top level.
-2. Find the position. Put the node after the node `cut.after`, if that node is a child of the new parent. If not, put the node at the end of the children.
+2. Find the position. If `cut.after` is not present, put the node before all other children of the new parent. If `cut.after` is present and that node is a child of the new parent, put the node after it. If not, put the node at the end of the children.
 3. Move the file back to the folder of its section.
 4. Add the node to the manifest.
 5. Remove `kind` and `cut` from the front matter.
@@ -784,7 +786,7 @@ A short time remains between the check and the rename. A change in that time can
 
 A sync service makes a conflict copy if two devices change the same file. A consumer MUST find conflict copies with all of these rules. A file is a conflict copy if one rule applies to it.
 
-1. The name has a text from the table in section 13.4.
+1. The name has a text from the table in section 13.4. This rule does not apply to a name that has the form of section 11.1, because the slug of a title can contain such a text, for example `the-conflict-<ULID>.md`.
 2. The name has the ULID of a node, but it does not have the form of section 11.1. For example, the name has more text after the ULID.
 3. Two or more files in the same folder have the same ULID in the form of section 11.1. This case occurs if two devices rename the same scene. The file with the latest modification time is the primary file. The others are conflict copies.
 4. The front matter of a file has an `id` that is the same as the `id` of another file. The file with the name that has this ID in the form of section 11.1 is the primary file.
@@ -911,20 +913,43 @@ A consumer MUST refuse to open a project in these cases:
 - The file `darlings.toml` is not valid TOML.
 - The key `format_version`, `id` or `title` does not exist or has the wrong type.
 
-For all other problems, the consumer shows a warning, uses the data that it can read and keeps the data that it cannot use. The next table lists the problems and the sections that define them.
+Each refusal has a code:
 
-| Problem | Section |
-|---|---|
-| An unknown key, attribute or file | 1.6 |
-| A key of a label, a status or a keyword that the manifest does not define | 3.3 |
-| A dangling parent, a loop of parents or a duplicate ID in the binder | 4.5 |
-| A node without a file, or a file without a node | 4.4, 4.5, 11.5 |
-| A file with an ID in the name that is different from the `id` in the front matter | 5.4 |
-| A notes file without a node | 7.2 |
-| A broken link | 6.4 |
-| A conflict copy | 13.3 |
-| A placeholder file that is not downloaded | 13.6 |
-| A path that is too long | 11.6 |
+| Code | Cause | Section |
+|---|---|---|
+| `manifest-missing` | The folder has no `darlings.toml`. | 2 |
+| `manifest-syntax` | The manifest is not valid TOML. The error has a line and a column. | 3 |
+| `manifest-invalid` | The key `format_version`, `id` or `title` does not exist or has the wrong type. | 3.1 |
+| `version-too-new` | The project has a newer version than the consumer reads, and section 14.2 does not allow writing to it. | 14.2 |
+| `version-too-old` | The project has an older version than the consumer reads. The project needs a migration. | 14.3 |
+
+For all other problems, the consumer shows a warning, uses the data that it can read and keeps the data that it cannot use. An unknown key, attribute or file is not a problem (section 1.6). A consumer reports every other problem with a code from the next table. A report has the code, a message for the user and, where they apply, the file, the line, the column and the ID.
+
+| Code | Problem | Section |
+|---|---|---|
+| `binder-duplicate-id` | Two nodes have the same ID. | 4.5 |
+| `binder-dangling-parent` | The parent of a node is not in the binder. | 4.5 |
+| `binder-parent-not-folder` | The parent of a node is a scene or a file. | 4.5 |
+| `binder-loop` | The parents of some nodes make a loop. A consumer reports a loop once. | 4.5 |
+| `binder-file-outside-research` | A node of the kind `file` is not in the research section. | 4.5 |
+| `binder-node-invalid` | An entry of the binder has a missing key, a wrong type or an unknown `kind`. | 4.1 |
+| `manifest-key-invalid` | A key of the manifest or of `[targets]` has the wrong type or a wrong value. | 3.1, 3.2 |
+| `definition-invalid` | A definition of a label, a status or a keyword has a missing key or a wrong value. | 3.3 |
+| `definition-duplicate-key` | Two definitions of one kind have the same key. | 3.3 |
+| `key-undefined` | A node has a label, a status or a keyword that the manifest does not define. | 3.3 |
+| `node-file-missing` | A scene or a file has no file on the disk. | 4.4 |
+| `node-file-misplaced` | The file of a node is in the wrong folder. A consumer uses the file. | 4.4 |
+| `scene-unlisted` | A scene file has no node in the binder. | 4.5 |
+| `file-unlisted` | A file in a folder of the project is not a file of the format. A consumer keeps it. | 11.5 |
+| `scene-id-mismatch` | The ID in the name of a file is not the `id` in its front matter. | 5.4 |
+| `front-matter-invalid` | The front matter of a scene file cannot be read. The error has a line and a column if the YAML parser gives them. | 5.4 |
+| `record-invalid` | A record in the graveyard cannot be read. | 10.1 |
+| `notes-orphan` | A notes file has no node and no record. | 7.2 |
+| `link-broken` | A link points to an ID that is not in the project. | 6.4 |
+| `conflict-copy` | A file is a conflict copy. The message names the rule of section 13.3. | 13.3 |
+| `placeholder-file` | A sync service keeps the file in the cloud. | 13.6 |
+| `path-too-long` | The path of a file has more than 128 UTF-16 code units. | 11.6 |
+| `name-case-collision` | Two names in one folder differ only in case or in Unicode form. | 11.4 |
 
 ## Appendix A. Scrivener 3 to Darlings
 
