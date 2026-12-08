@@ -10,6 +10,8 @@ permissions:
 jobs:
   conventional-commit:
     name: Conventional Commit title
+    # Dependabot writes its own titles, and it starts the subject in uppercase.
+    if: github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     steps:
       - name: Check the title
