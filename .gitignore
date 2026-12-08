@@ -1,0 +1,18 @@
+# Build output
+/target/
+/app/src-tauri/target/
+/app/src-tauri/gen/
+/app/dist/
+
+# Dependencies
+node_modules/
+
+# Darlings data that can be rebuilt
+.darlings/
+
+# Editors and operating systems
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
