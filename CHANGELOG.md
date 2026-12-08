@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/JBGilliard/darlings/compare/v0.1.0...v0.2.0) (2026-12-08)
+
+
+### Added
+
+* **app:** add the desktop writer ([#44](https://github.com/JBGilliard/darlings/issues/44)) ([095a60b](https://github.com/JBGilliard/darlings/commit/095a60b36f6f7423397e5ae63102f0babe769820))
+
 ## 0.1.0 (2026-12-08)
 
 
