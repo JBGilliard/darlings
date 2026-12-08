@@ -7,6 +7,7 @@ export const SHORTCUTS: [keys: string, action: string][] = [
   ["F2", "Rename the selected item in the binder"],
   ["Delete", "Move the selected item to the graveyard"],
   ["Ctrl+F", "Find in this scene"],
+  ["Ctrl+1 / 2 / 3", "Write, corkboard, outliner"],
   ["Ctrl+]", "Next scene"],
   ["Ctrl+[", "Previous scene"],
   ["Ctrl+Shift+F", "Focus mode"],

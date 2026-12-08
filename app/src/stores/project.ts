@@ -37,7 +37,12 @@ interface ProjectState {
   cut: (id: string) => Promise<void>;
   restore: (id: string) => Promise<void>;
   updateAttributes: (id: string, input: Attributes) => Promise<void>;
-  define: (kind: DefinitionKind, name: string) => Promise<string | null>;
+  /** Sets the synopsis of a node. */
+  setSynopsis: (id: string, synopsis: string) => Promise<void>;
+  /** Sets the label or the status of a node by name. A name that is new is defined. An empty name clears it. */
+  setDefinition: (id: string, kind: "label" | "status", name: string) => Promise<void>;
+  /** Sets the keywords of a node by name. A name that is new is defined. */
+  setKeywords: (id: string, names: string[]) => Promise<void>;
   setTargets: (words: number | null, sessionWords: number | null) => Promise<void>;
   setNotes: (id: string, text: string) => Promise<void>;
   /** Called by the editor after a change of its text. */
@@ -93,6 +98,44 @@ export const useProject = create<ProjectState>((set, get) => {
     } catch (error) {
       fail(error);
     }
+  };
+
+  /** The key of the definition with this name. A name that does not exist yet is defined. */
+  const keyFor = async (kind: DefinitionKind, name: string): Promise<string | null> => {
+    const trimmed = name.trim();
+    if (trimmed === "") return null;
+    const overview = get().overview;
+    const definitions =
+      kind === "label"
+        ? overview?.labels
+        : kind === "status"
+          ? overview?.statuses
+          : overview?.keywords;
+    const known = definitions?.find((entry) => entry.name.toLowerCase() === trimmed.toLowerCase());
+    if (known) return known.key;
+    try {
+      const [key, next] = await api.define(kind, trimmed);
+      set({ overview: next });
+      return key;
+    } catch (error) {
+      fail(error);
+      return null;
+    }
+  };
+
+  /** Changes some attributes of a node and keeps the others as they are now. */
+  const changeAttributes = async (id: string, change: () => Partial<Attributes>) => {
+    const node = get().overview?.nodes.find((entry) => entry.id === id);
+    if (!node) return;
+    await apply(() =>
+      api.updateAttributes(id, {
+        synopsis: node.synopsis,
+        label: node.label,
+        status: node.status,
+        keywords: node.keywords,
+        ...change(),
+      }),
+    );
   };
 
   const start = (overview: Overview) => {
@@ -261,15 +304,22 @@ export const useProject = create<ProjectState>((set, get) => {
       await apply(() => api.updateAttributes(id, input));
     },
 
-    define: async (kind, name) => {
-      try {
-        const [key, overview] = await api.define(kind, name);
-        set({ overview });
-        return key;
-      } catch (error) {
-        fail(error);
-        return null;
+    setSynopsis: async (id, synopsis) => {
+      await changeAttributes(id, () => ({ synopsis }));
+    },
+
+    setDefinition: async (id, kind, name) => {
+      const key = await keyFor(kind, name);
+      await changeAttributes(id, () => ({ [kind]: key }));
+    },
+
+    setKeywords: async (id, names) => {
+      const keys: string[] = [];
+      for (const name of names) {
+        const key = await keyFor("keyword", name);
+        if (key && !keys.includes(key)) keys.push(key);
       }
+      await changeAttributes(id, () => ({ keywords: keys }));
     },
 
     setTargets: async (words, sessionWords) => {

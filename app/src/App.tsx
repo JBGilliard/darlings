@@ -2,10 +2,14 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useEffect } from "react";
 import { api } from "./api";
 import { Binder } from "./components/Binder";
+import { Corkboard } from "./components/Corkboard";
+import { Suggestions } from "./components/fields";
 import { Help } from "./components/Help";
 import { Inspector } from "./components/Inspector";
+import { Outliner } from "./components/Outliner";
 import { Start } from "./components/Start";
 import { StatusBar } from "./components/StatusBar";
+import { ViewTabs } from "./components/ViewTabs";
 import { SceneEditor } from "./editor/SceneEditor";
 import { handleShortcut } from "./shortcuts";
 import { useInterface } from "./stores/interface";
@@ -18,7 +22,7 @@ export function App() {
     (state) => state.overview?.nodes.find((node) => node.id === state.selected)?.kind,
   );
   const notice = useProject((state) => state.notice);
-  const { inspector, focus, help } = useInterface();
+  const { inspector, focus, help, view } = useInterface();
 
   useEffect(() => {
     api
@@ -60,7 +64,12 @@ export function App() {
     >
       {!focus && <Binder />}
       <main className="stage">
-        {selected && kind === "scene" ? (
+        {!focus && <ViewTabs />}
+        {view === "corkboard" ? (
+          <Corkboard />
+        ) : view === "outliner" ? (
+          <Outliner />
+        ) : selected && kind === "scene" ? (
           <SceneEditor id={selected} />
         ) : (
           <p className="editor-message">
@@ -70,6 +79,7 @@ export function App() {
           </p>
         )}
       </main>
+      <Suggestions />
       {inspector && !focus && <Inspector />}
       <StatusBar />
       {help && <Help />}

@@ -183,10 +183,19 @@ function tidy(nodes: DocNode[]): DocNode[] {
       out.push(node);
     }
   }
-  while (out[out.length - 1]?.type === "hardBreak") out.pop();
-  const last = out[out.length - 1];
-  if (last?.type === "text") last.text = (last.text ?? "").trimEnd();
-  return out.filter((node) => node.type !== "text" || (node.text ?? "") !== "");
+  for (;;) {
+    const last = out[out.length - 1];
+    if (last?.type === "hardBreak") {
+      out.pop();
+    } else if (last?.type === "text") {
+      last.text = (last.text ?? "").trimEnd();
+      if (last.text !== "") break;
+      out.pop();
+    } else {
+      break;
+    }
+  }
+  return out;
 }
 
 const inlineArb = fc
@@ -331,5 +340,51 @@ describe("any document", () => {
       }),
       { numRuns: 1500 },
     );
+  });
+});
+
+describe("text that looks like block syntax", () => {
+  const paragraph = (...content: DocNode[]): DocNode => ({ type: "paragraph", content });
+  const text = (value: string): DocNode => ({ type: "text", text: value });
+  const roundTrip = (doc: DocNode) => parseMarkdown(serializeMarkdown(doc));
+
+  it("stays text at the end of a heading", () => {
+    const doc: DocNode = {
+      type: "doc",
+      content: [{ type: "heading", attrs: { level: 1 }, content: [text("##")] }],
+    };
+    expect(roundTrip(doc)).toEqual(doc);
+  });
+
+  it("stays text on a line of dashes after a line break", () => {
+    const doc: DocNode = {
+      type: "doc",
+      content: [paragraph(text("a"), { type: "hardBreak" }, text("-:"))],
+    };
+    expect(roundTrip(doc)).toEqual(doc);
+  });
+
+  it("stays text when two dashes open a list item", () => {
+    const doc: DocNode = {
+      type: "doc",
+      content: [
+        {
+          type: "bulletList",
+          content: [
+            {
+              type: "listItem",
+              content: [
+                paragraph(text("--")),
+                {
+                  type: "bulletList",
+                  content: [{ type: "listItem", content: [paragraph(text("a"))] }],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    expect(roundTrip(doc)).toEqual(doc);
   });
 });

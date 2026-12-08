@@ -219,7 +219,7 @@ function blockToMarkdown(block: DocNode, listRun: number): string {
       return paragraphToMarkdown(block);
     case "heading": {
       const level = Math.min(6, Math.max(1, Number(block.attrs?.level ?? 1)));
-      const text = inlineToMarkdown(block.content ?? []).replace(/(^| )#$/, "$1\\#");
+      const text = inlineToMarkdown(block.content ?? []).replace(/(^| )(#+)$/, "$1\\$2");
       return text === "" ? "#".repeat(level) : `${"#".repeat(level)} ${text}`;
     }
     case "blockquote":
@@ -272,6 +272,9 @@ function escapeLineStart(line: string): string {
   if (/^#{1,6}(\s|$)/.test(trimmed)) return escapeFirst();
   if (/^>/.test(trimmed)) return escapeFirst();
   if (/^[-+](\s|$)/.test(trimmed)) return escapeFirst();
+  // A line of dashes is a table delimiter row or a setext underline, and "--"
+  // after a list marker is a thematic break.
+  if (/^[:|\s-]*-[:|\s-]*$/.test(trimmed)) return escapeFirst();
   if (/^([-=_])\1{2,}/.test(trimmed) || /^=+$/.test(trimmed)) return escapeFirst();
   if (/^(```|~~~)/.test(trimmed)) return escapeFirst();
   const ordered = /^(\d{1,9})([.)])(\s|$)/.exec(trimmed);

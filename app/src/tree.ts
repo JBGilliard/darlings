@@ -129,3 +129,13 @@ export function applyMove(nodes: NodeView[], moving: string, to: Destination): N
   const at = lastSibling ? rest.indexOf(lastSibling) + 1 : rest.length;
   return [...rest.slice(0, at), moved, ...rest.slice(at)];
 }
+
+/**
+ * The folder whose children the corkboard and the outliner show: the selected
+ * folder, the folder of the selected scene, or the manuscript.
+ */
+export function scopeOf(nodes: NodeView[], selected: string | null): string {
+  const current = nodes.find((node) => node.id === selected);
+  if (!current) return MANUSCRIPT;
+  return current.kind === "folder" ? current.id : current.parent;
+}
