@@ -17,6 +17,16 @@ allow = [
     "Unicode-3.0",
     "Zlib",
 ]
+# Tauri depends on these crates through its HTML and path libraries. MPL-2.0 applies
+# to the files of the crate itself and is compatible with GPL-3.0-or-later, the
+# license of the app. No crate under MIT or Apache-2.0 depends on them.
+exceptions = [
+    { crate = "cssparser", allow = ["MPL-2.0"] },
+    { crate = "cssparser-macros", allow = ["MPL-2.0"] },
+    { crate = "dtoa-short", allow = ["MPL-2.0"] },
+    { crate = "option-ext", allow = ["MPL-2.0"] },
+    { crate = "selectors", allow = ["MPL-2.0"] },
+]
 confidence-threshold = 0.9
 unused-allowed-license = "allow"
 
@@ -26,6 +36,7 @@ ignore = true
 [bans]
 multiple-versions = "warn"
 wildcards = "deny"
+allow-wildcard-paths = true
 
 [sources]
 unknown-registry = "deny"

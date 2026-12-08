@@ -37,6 +37,11 @@ dev:
 build:
     {{ if app_present == "true" { "pnpm --dir app tauri build" } else if rust_present == "true" { "cargo build --workspace --release" } else { error("Nothing to build yet.") } }}
 
+# Make a synthetic project of 500,000 words in a new folder and measure it.
+perf folder:
+    cargo run --release -p darlings-core --example generate_project -- {{ folder }}
+    cargo run --release -p darlings-core --example measure_project -- {{ folder }}
+
 # Create or update the GitHub labels from .github/labels.yml. Needs sh and an authenticated gh.
 labels:
     #!/usr/bin/env sh
@@ -67,11 +72,15 @@ rust-fmt-check:
     {{ if rust_present == "true" { "cargo fmt --all --check" } else { rust_skipped } }}
 
 [private]
-rust-clippy:
+app-dist:
+    {{ if app_present == "true" { "pnpm --dir app build" } else { app_skipped } }}
+
+[private]
+rust-clippy: app-dist
     {{ if rust_present == "true" { "cargo clippy --workspace --all-targets --all-features -- -D warnings" } else { rust_skipped } }}
 
 [private]
-rust-test:
+rust-test: app-dist
     {{ if rust_present == "true" { "cargo test --workspace" } else { rust_skipped } }}
 
 [private]

@@ -1,0 +1,21 @@
+[package]
+name = "darlings-core"
+version = "0.1.0"
+description = "The project session, autosave coordination and word counts of Darlings."
+license = "GPL-3.0-or-later"
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+darlings-format = { path = "../darlings-format" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2.0.21"
+
+[dev-dependencies]
+tempfile = "3.27.0"

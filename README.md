@@ -1,6 +1,6 @@
 # Darlings
 
-*Kill your darlings. We keep the bodies.*
+*Kill your darlings.*
 
 Darlings is a free, open-source writing app for long-form work: novels, nonfiction books, theses and scripts. It aims to replace Scrivener and the stack of tools that writers use around it.
 
@@ -8,9 +8,11 @@ The idea is to treat a manuscript the way software treats source code. A writer 
 
 ## Status
 
-Darlings is pre-alpha. There is nothing to install yet.
+Darlings is pre-alpha. There is no installer yet. You can build the desktop app from source.
 
-Work is in Phase 0: the project format and the Scrivener importer. The format specification (version 0.1, draft) is in `spec/format.md`. The `darlings-format` crate reads, validates and writes projects. No application code exists yet.
+The app opens a project folder, or creates one. It has a binder with drag and drop, an editor with autosave, an inspector, word counts with targets, focus mode and keyboard shortcuts. History, compile and import are not in the app yet.
+
+The format specification (version 0.1, draft) is in `spec/format.md`. The `darlings-format` crate reads, validates and writes projects. The Scrivener importer is not done.
 
 ## Principles
 
@@ -27,7 +29,7 @@ These principles are fixed. Every design decision follows them.
 
 ## Build
 
-There is no application to build yet. You can set up the repository and run its checks.
+You can build the app and run the checks of the repository.
 
 Install these tools first:
 
@@ -43,7 +45,11 @@ just setup
 just check
 ```
 
-`just check` runs all the checks that CI runs. The checks for the app skip themselves until the app exists.
+`just check` runs all the checks that CI runs.
+
+To run the app with hot reload, use `just dev`. The window opens on the start screen. Choose a folder, or create a new project. To open a project from the command line, pass its folder as the first argument.
+
+To measure the speed of a large project, use `just perf <folder>`. The recipe makes a synthetic project of 500,000 words in the folder and measures the open time, a save and a reorder.
 
 ## Contribute
 

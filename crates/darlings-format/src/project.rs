@@ -351,6 +351,28 @@ impl Project {
         Ok(())
     }
 
+    /// Changes the settings of the project: its title, subtitle, authors,
+    /// language, targets and the definitions of labels, statuses and keywords.
+    ///
+    /// The closure gets a copy of the manifest. A change to the ID, to the
+    /// format version or to the binder is ignored. Operations on nodes change
+    /// the binder.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the manifest cannot be written.
+    pub fn update_settings(&mut self, change: impl FnOnce(&mut Manifest)) -> Result<()> {
+        let mut manifest = self.contents.manifest.clone();
+        change(&mut manifest);
+        let current = &self.contents.manifest;
+        manifest.id = current.id.clone();
+        manifest.format_version = current.format_version;
+        manifest.binder = current.binder.clone();
+        self.write_manifest(&manifest)?;
+        self.contents.manifest = manifest;
+        Ok(())
+    }
+
     /// Renames a node. The slug of its file follows the title.
     ///
     /// # Errors
