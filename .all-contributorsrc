@@ -1,0 +1,20 @@
+{
+  "projectName": "darlings",
+  "projectOwner": "JBGilliard",
+  "repoType": "github",
+  "repoHost": "https://github.com",
+  "files": ["README.md"],
+  "imageSize": 100,
+  "commit": false,
+  "commitConvention": "none",
+  "contributorsPerLine": 7,
+  "contributors": [
+    {
+      "login": "JBGilliard",
+      "name": "JB Gilliard",
+      "avatar_url": "https://github.com/JBGilliard.png",
+      "profile": "https://github.com/JBGilliard",
+      "contributions": ["code", "doc"]
+    }
+  ]
+}
