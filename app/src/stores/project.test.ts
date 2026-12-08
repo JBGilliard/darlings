@@ -4,6 +4,8 @@ import { MANUSCRIPT, type NodeView, type Overview } from "../api";
 const api = vi.hoisted(() => ({
   moveNode: vi.fn(),
   saveScene: vi.fn(),
+  define: vi.fn(),
+  updateAttributes: vi.fn(),
 }));
 
 vi.mock("../api", async (original) => ({
@@ -112,5 +114,51 @@ describe("changed", () => {
     expect(useProject.getState().saveState).toBe("saved");
     expect(useProject.getState().overview?.nodes.find((entry) => entry.id === "a")?.words).toBe(2);
     vi.useRealTimers();
+  });
+});
+
+describe("setDefinition", () => {
+  it("defines a label that is new and sets its key on the node", async () => {
+    const defined = { ...overview(nodes), labels: [{ key: "mara", name: "Mara", color: null }] };
+    api.define.mockResolvedValue(["mara", defined]);
+    api.updateAttributes.mockResolvedValue(defined);
+
+    await useProject.getState().setDefinition("a", "label", " Mara ");
+
+    expect(api.define).toHaveBeenCalledWith("label", "Mara");
+    expect(api.updateAttributes).toHaveBeenCalledWith("a", {
+      synopsis: "",
+      label: "mara",
+      status: null,
+      keywords: [],
+    });
+  });
+
+  it("uses the key of a label that exists, ignoring case", async () => {
+    const known = { ...overview(nodes), labels: [{ key: "mara", name: "Mara", color: null }] };
+    useProject.setState({ overview: known });
+    api.updateAttributes.mockResolvedValue(known);
+
+    await useProject.getState().setDefinition("a", "label", "MARA");
+
+    expect(api.define).not.toHaveBeenCalled();
+    expect(api.updateAttributes).toHaveBeenCalledWith(
+      "a",
+      expect.objectContaining({ label: "mara" }),
+    );
+  });
+
+  it("clears the status when the name is empty", async () => {
+    useProject.setState({
+      overview: overview([{ ...node("a", MANUSCRIPT), status: "draft" }, node("b", MANUSCRIPT)]),
+    });
+    api.updateAttributes.mockResolvedValue(overview(nodes));
+
+    await useProject.getState().setDefinition("a", "status", "  ");
+
+    expect(api.updateAttributes).toHaveBeenCalledWith(
+      "a",
+      expect.objectContaining({ status: null }),
+    );
   });
 });

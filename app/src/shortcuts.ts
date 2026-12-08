@@ -40,6 +40,12 @@ export function handleShortcut(event: KeyboardEvent): boolean {
   } else if (chord(event, "[")) {
     leaveField();
     void project.step(-1);
+  } else if (chord(event, "1")) {
+    view.setView("write");
+  } else if (chord(event, "2")) {
+    view.setView("corkboard");
+  } else if (chord(event, "3")) {
+    view.setView("outliner");
   } else if (chord(event, "\\")) {
     view.toggleInspector();
   } else if (chord(event, "/")) {

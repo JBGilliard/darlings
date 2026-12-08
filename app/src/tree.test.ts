@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { MANUSCRIPT, type NodeView } from "./api";
-import { applyMove, destination, insertionPoint, isWithin, sceneOrder, visibleRows } from "./tree";
+import {
+  applyMove,
+  destination,
+  insertionPoint,
+  isWithin,
+  sceneOrder,
+  scopeOf,
+  visibleRows,
+} from "./tree";
 
 function node(id: string, parent: string, kind: NodeView["kind"] = "scene"): NodeView {
   return {
@@ -125,5 +133,20 @@ describe("applyMove", () => {
 
   it("leaves the nodes alone when the node does not exist", () => {
     expect(applyMove(nodes, "missing", { parent: "part", index: 0 })).toBe(nodes);
+  });
+});
+
+describe("scopeOf", () => {
+  it("is the selected folder", () => {
+    expect(scopeOf(nodes, "part")).toBe("part");
+  });
+
+  it("is the folder of the selected scene", () => {
+    expect(scopeOf(nodes, "one")).toBe("part");
+    expect(scopeOf(nodes, "three")).toBe(MANUSCRIPT);
+  });
+
+  it("is the manuscript when nothing is selected", () => {
+    expect(scopeOf(nodes, null)).toBe(MANUSCRIPT);
   });
 });

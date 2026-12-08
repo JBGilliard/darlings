@@ -584,21 +584,6 @@ h2 {
   resize: vertical;
 }
 
-.chips {
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem;
-  margin: 0 0 0.4rem;
-  padding: 0;
-}
-
-.chips li {
-  background: var(--select);
-  border-radius: 999px;
-  padding: 0.1rem 0.2rem 0.1rem 0.6rem;
-}
-
 /* ---- status bar */
 
 .status {
@@ -739,4 +724,146 @@ h2 {
 
 .help {
   z-index: 1;
+}
+
+/* ---- corkboard and outliner */
+
+.tabs {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.25rem;
+  padding: 0.4rem 0.75rem;
+  background: var(--paper);
+}
+
+.tab {
+  background: none;
+  border-color: transparent;
+  color: var(--muted);
+}
+
+.tab.on {
+  background: var(--select);
+  color: var(--ink);
+}
+
+.board,
+.outline {
+  padding: 0 1.25rem 3rem;
+}
+
+.scope {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.scope h2 {
+  font-family: var(--serif);
+  font-size: 1.3rem;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 1rem;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--line);
+  border-radius: 6px;
+  padding: 0.7rem;
+}
+
+.card.selected {
+  outline: 2px solid var(--accent);
+}
+
+.card header {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.card h3 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1rem;
+}
+
+.card .words {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.card textarea {
+  resize: vertical;
+}
+
+.card-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+}
+
+.card .open {
+  align-self: flex-end;
+}
+
+.outline table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.outline th {
+  text-align: left;
+  color: var(--muted);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.3rem 0.5rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.outline td {
+  padding: 0.3rem 0.5rem;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+}
+
+.outline tr.selected {
+  background: var(--select);
+}
+
+.outline td:nth-child(2) {
+  width: 38%;
+}
+
+.outline .number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+button.outline-title {
+  font-family: var(--serif);
+  font-size: 1rem;
+  color: var(--ink);
+  text-align: left;
+}
+
+button.card-title {
+  font-family: var(--serif);
+  font-size: 1rem;
+  color: var(--ink);
+  padding: 0;
+  text-align: left;
 }
