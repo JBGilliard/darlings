@@ -67,11 +67,15 @@ rust-fmt-check:
     {{ if rust_present == "true" { "cargo fmt --all --check" } else { rust_skipped } }}
 
 [private]
-rust-clippy:
+app-dist:
+    {{ if app_present == "true" { "pnpm --dir app build" } else { app_skipped } }}
+
+[private]
+rust-clippy: app-dist
     {{ if rust_present == "true" { "cargo clippy --workspace --all-targets --all-features -- -D warnings" } else { rust_skipped } }}
 
 [private]
-rust-test:
+rust-test: app-dist
     {{ if rust_present == "true" { "cargo test --workspace" } else { rust_skipped } }}
 
 [private]
