@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 
 use darlings_format::{
     Attachment, Attributes, Date, Definition, Id, Manifest, Node, NodeContent, NodeCut, Parent,
-    PassageCut, Project, ProjectData, Record, RecordKind, Scene, Section, Targets, Timestamp,
+    PassageCut, Project, ProjectContents, Record, RecordKind, Scene, Section, Targets, Timestamp,
     Value, write,
 };
 use fixture::snapshot;
@@ -355,7 +355,7 @@ fn definitions(keys: &[&str], colors: bool, unknown: &[(String, Value)]) -> Vec<
 }
 
 /// Builds a project that follows every rule of the specification.
-fn build(spec: &Spec) -> ProjectData {
+fn build(spec: &Spec) -> ProjectContents {
     let mut ids = spec.ids.iter().copied().map(id_of);
     let mut next = || ids.next().expect("the pool has enough IDs");
     let manifest_spec = &spec.manifest;
@@ -375,7 +375,7 @@ fn build(spec: &Spec) -> ProjectData {
     manifest.labels = definitions(&LABELS, manifest_spec.colors, &manifest_spec.label_unknown);
     manifest.statuses = definitions(&STATUSES, false, &[]);
     manifest.keywords = definitions(&KEYWORDS, manifest_spec.colors, &[]);
-    let mut data = ProjectData::new(manifest);
+    let mut contents = ProjectContents::new(manifest);
 
     let mut folders: Vec<(Id, Section)> = Vec::new();
     for node in &spec.nodes {
@@ -407,7 +407,7 @@ fn build(spec: &Spec) -> ProjectData {
                 NodeContent::Folder(titled(node))
             }
             1 => {
-                data.scenes.insert(
+                contents.scenes.insert(
                     id.clone(),
                     Scene {
                         id: id.clone(),
@@ -421,7 +421,9 @@ fn build(spec: &Spec) -> ProjectData {
                 NodeContent::Scene
             }
             _ => {
-                data.attachments.insert(id.clone(), node.attachment.clone());
+                contents
+                    .attachments
+                    .insert(id.clone(), node.attachment.clone());
                 NodeContent::File(titled(node))
             }
         };
@@ -430,7 +432,7 @@ fn build(spec: &Spec) -> ProjectData {
         } else {
             node.manifest_unknown.clone()
         };
-        data.manifest.binder.push(Node {
+        contents.manifest.binder.push(Node {
             id,
             parent,
             content,
@@ -491,7 +493,7 @@ fn build(spec: &Spec) -> ProjectData {
                 },
             ),
         };
-        data.records.insert(
+        contents.records.insert(
             id.clone(),
             Record {
                 id,
@@ -502,20 +504,20 @@ fn build(spec: &Spec) -> ProjectData {
         );
     }
 
-    let owners: Vec<Id> = data
+    let owners: Vec<Id> = contents
         .manifest
         .binder
         .iter()
         .map(|node| node.id.clone())
-        .chain(data.records.keys().cloned())
+        .chain(contents.records.keys().cloned())
         .collect();
     for (owner, notes) in owners.into_iter().zip(&spec.notes) {
         if let Some(notes) = notes {
-            data.notes.insert(owner, notes.clone());
+            contents.notes.insert(owner, notes.clone());
         }
     }
-    data.project_notes = spec.project_notes.clone();
-    data
+    contents.project_notes = spec.project_notes.clone();
+    contents
 }
 
 proptest! {
@@ -523,22 +525,22 @@ proptest! {
 
     #[test]
     fn writing_then_reading_returns_an_equal_project(spec in spec()) {
-        let data = build(&spec);
+        let contents = build(&spec);
         let first = tempfile::tempdir().expect("temp dir");
-        write(first.path(), &data).expect("write");
+        write(first.path(), &contents).expect("write");
 
         let project = Project::open(first.path()).expect("open");
         prop_assert_eq!(project.problems(), &[][..]);
-        let read = project.data();
-        prop_assert_eq!(&read.manifest, &data.manifest);
-        prop_assert_eq!(&read.scenes, &data.scenes);
-        prop_assert_eq!(&read.attachments, &data.attachments);
-        prop_assert_eq!(&read.records, &data.records);
-        prop_assert_eq!(&read.notes, &data.notes);
-        prop_assert_eq!(&read.project_notes, &data.project_notes);
+        let read = project.contents();
+        prop_assert_eq!(&read.manifest, &contents.manifest);
+        prop_assert_eq!(&read.scenes, &contents.scenes);
+        prop_assert_eq!(&read.attachments, &contents.attachments);
+        prop_assert_eq!(&read.records, &contents.records);
+        prop_assert_eq!(&read.notes, &contents.notes);
+        prop_assert_eq!(&read.project_notes, &contents.project_notes);
 
         let second = tempfile::tempdir().expect("temp dir");
-        write(second.path(), project.data()).expect("write again");
+        write(second.path(), project.contents()).expect("write again");
         prop_assert_eq!(snapshot(first.path()), snapshot(second.path()));
     }
 }

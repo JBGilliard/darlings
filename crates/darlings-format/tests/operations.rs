@@ -31,8 +31,8 @@ fn reopen(project: &Project) -> Project {
     let again = Project::open(project.root()).expect("the project opens again");
     assert_eq!(again.problems(), [], "problems after the operation");
     assert_eq!(
-        again.data(),
-        project.data(),
+        again.contents(),
+        project.contents(),
         "the disk differs from the model"
     );
     again
@@ -246,7 +246,7 @@ fn update_scene_changes_the_text_and_keeps_the_name() {
         .expect("update");
     assert_eq!(names(&dir.path().join("manuscript")), names_before);
     assert!(
-        project.data().scenes[&id(SALT)]
+        project.contents().scenes[&id(SALT)]
             .body
             .ends_with("One more line.\n")
     );
@@ -259,8 +259,8 @@ fn update_scene_cannot_change_the_id() {
     project
         .update_scene(&id(SALT), |scene| scene.id = id(UNUSED))
         .expect("update");
-    assert!(project.data().scenes.contains_key(&id(SALT)));
-    assert!(!project.data().scenes.contains_key(&id(UNUSED)));
+    assert!(project.contents().scenes.contains_key(&id(SALT)));
+    assert!(!project.contents().scenes.contains_key(&id(UNUSED)));
 }
 
 #[test]
@@ -534,7 +534,7 @@ fn cut_a_scene_moves_its_file_to_the_graveyard() {
         &dir.path().join("manuscript"),
         "the-inn-"
     ));
-    let record = &project.data().records[&id(THE_INN)];
+    let record = &project.contents().records[&id(THE_INN)];
     let cut = record.node_cut().expect("a node cut");
     assert_eq!(cut.from, folder(CHAPTER_ONE));
     assert_eq!(cut.after, Some(id(ARRIVAL)));
@@ -546,7 +546,7 @@ fn cut_a_scene_moves_its_file_to_the_graveyard() {
 fn cut_the_first_scene_has_no_after() {
     let (_dir, mut project) = open();
     project.cut(&id(ARRIVAL), &at()).expect("cut");
-    let cut = project.data().records[&id(ARRIVAL)]
+    let cut = project.contents().records[&id(ARRIVAL)]
         .node_cut()
         .expect("cut")
         .clone();
@@ -569,12 +569,13 @@ fn cut_keeps_the_notes_of_the_node() {
 #[test]
 fn cut_an_attachment_keeps_its_bytes() {
     let (dir, mut project) = open();
-    let bytes = project.data().attachments[&id(COAST_MAP)].bytes.clone();
+    let bytes = project.contents().attachments[&id(COAST_MAP)].bytes.clone();
     project.cut(&id(COAST_MAP), &at()).expect("cut");
     let graveyard = dir.path().join("graveyard");
     assert!(has_file_starting_with(&graveyard, "coast-map-"));
     assert!(names(&graveyard).iter().any(|name| name.ends_with(".svg")));
-    let RecordKind::File { attachment, .. } = &project.data().records[&id(COAST_MAP)].kind else {
+    let RecordKind::File { attachment, .. } = &project.contents().records[&id(COAST_MAP)].kind
+    else {
         panic!("a record of a file");
     };
     assert_eq!(attachment.bytes, bytes);
@@ -586,11 +587,14 @@ fn cut_a_folder_cuts_its_children_first() {
     let (_dir, mut project) = open();
     project.cut(&id(CHAPTER_ONE), &at()).expect("cut");
     for cut_id in [CHAPTER_ONE, ARRIVAL, THE_INN] {
-        assert!(project.data().records.contains_key(&id(cut_id)), "{cut_id}");
+        assert!(
+            project.contents().records.contains_key(&id(cut_id)),
+            "{cut_id}"
+        );
         assert!(project.manifest().node(&id(cut_id)).is_none(), "{cut_id}");
     }
     assert_eq!(
-        project.data().records[&id(THE_INN)]
+        project.contents().records[&id(THE_INN)]
             .node_cut()
             .expect("cut")
             .from,
@@ -619,14 +623,14 @@ fn cut_twice_does_nothing_the_second_time() {
 #[test]
 fn restore_a_scene_to_its_place() {
     let (dir, mut project) = open();
-    let text = project.data().scenes[&id(THE_INN)].clone();
+    let text = project.contents().scenes[&id(THE_INN)].clone();
     project.cut(&id(THE_INN), &at()).expect("cut");
     project.restore(&id(THE_INN)).expect("restore");
     assert_eq!(
         children(&project, &folder(CHAPTER_ONE)),
         [ARRIVAL, THE_INN].map(str::to_owned)
     );
-    assert_eq!(project.data().scenes[&id(THE_INN)], text);
+    assert_eq!(project.contents().scenes[&id(THE_INN)], text);
     assert!(has_file_starting_with(
         &dir.path().join("manuscript"),
         "the-inn-"
@@ -798,7 +802,7 @@ fn restore_the_old_opening_from_the_fixture() {
             .parent,
         folder(CHAPTER_ONE)
     );
-    assert!(!project.data().records.contains_key(&id(OLD_OPENING)));
+    assert!(!project.contents().records.contains_key(&id(OLD_OPENING)));
     reopen(&project);
 }
 
@@ -871,7 +875,7 @@ fn empty_notes_remove_the_file() {
             .join(format!("{ARRIVAL}.md"))
             .exists()
     );
-    assert!(!project.data().notes.contains_key(&id(ARRIVAL)));
+    assert!(!project.contents().notes.contains_key(&id(ARRIVAL)));
     reopen(&project);
 }
 
@@ -880,7 +884,7 @@ fn remove_notes_of_the_project() {
     let (dir, mut project) = open();
     project.remove_notes(&NotesOwner::Project).expect("remove");
     assert!(!dir.path().join("notes/project.md").exists());
-    assert_eq!(project.data().project_notes, None);
+    assert_eq!(project.contents().project_notes, None);
     reopen(&project);
 }
 

@@ -12,7 +12,7 @@ use crate::error::{Error, Result};
 use crate::fsio::{Digest, Expect, remove, rename_new, write_atomic};
 use crate::manifest::{MANIFEST_NAME, read_title_comments, render_manifest};
 use crate::model::{
-    Attributes, Manifest, Node, NodeContent, NodeCut, NodeKind, Parent, ProjectData, Record,
+    Attributes, Manifest, Node, NodeContent, NodeCut, NodeKind, Parent, ProjectContents, Record,
     RecordKind, Scene, Section,
 };
 use crate::names::{PROJECT_NOTES_NAME, file_name, notes_file_name};
@@ -52,7 +52,7 @@ pub enum NotesOwner {
 #[derive(Debug)]
 pub struct Project {
     root: PathBuf,
-    data: ProjectData,
+    contents: ProjectContents,
     layout: Layout,
     problems: Vec<Problem>,
     manifest_lossy: bool,
@@ -75,7 +75,7 @@ impl Project {
         let loaded = load(&root)?;
         Ok(Self {
             root,
-            data: loaded.data,
+            contents: loaded.contents,
             layout: loaded.layout,
             problems: loaded.problems,
             manifest_lossy: loaded.manifest_lossy,
@@ -92,7 +92,7 @@ impl Project {
     pub fn create(root: impl AsRef<Path>, manifest: Manifest) -> Result<Self> {
         let root = root.as_ref();
         ensure_new_project(root)?;
-        write(root, &ProjectData::new(manifest))?;
+        write(root, &ProjectContents::new(manifest))?;
         Self::open(root)
     }
 
@@ -104,14 +104,14 @@ impl Project {
 
     /// The model of the project.
     #[must_use]
-    pub fn data(&self) -> &ProjectData {
-        &self.data
+    pub fn contents(&self) -> &ProjectContents {
+        &self.contents
     }
 
     /// The manifest.
     #[must_use]
     pub fn manifest(&self) -> &Manifest {
-        &self.data.manifest
+        &self.contents.manifest
     }
 
     /// The problems that were found when the project opened.
@@ -146,7 +146,7 @@ impl Project {
             });
         }
         let titles = self
-            .data
+            .contents
             .scenes
             .iter()
             .map(|(id, scene)| (id.clone(), scene.attributes.title.clone()))
@@ -176,7 +176,7 @@ impl Project {
     }
 
     fn require_node(&self, id: &Id) -> Result<&Node> {
-        self.data
+        self.contents
             .manifest
             .node(id)
             .ok_or_else(|| Error::NotFound(id.clone()))
@@ -191,7 +191,7 @@ impl Project {
                     return Err(Error::NotAFolder(id.clone()));
                 }
                 Ok(self
-                    .data
+                    .contents
                     .manifest
                     .section_of(id)
                     .unwrap_or(Section::Manuscript))
@@ -217,7 +217,8 @@ impl Project {
         position: &Position,
     ) -> Result<Id> {
         let section = self.check_parent(&parent)?;
-        if self.data.manifest.node(&scene.id).is_some() || self.data.records.contains_key(&scene.id)
+        if self.contents.manifest.node(&scene.id).is_some()
+            || self.contents.records.contains_key(&scene.id)
         {
             return Err(Error::AlreadyExists {
                 path: PathBuf::from(MANIFEST_NAME),
@@ -229,7 +230,7 @@ impl Project {
         check_new_name(&self.root, section.name(), &name)?;
         self.write_text(&rel, &render_scene(&scene))?;
         let id = scene.id.clone();
-        let mut manifest = self.data.manifest.clone();
+        let mut manifest = self.contents.manifest.clone();
         insert_node(
             &mut manifest,
             Node {
@@ -240,10 +241,10 @@ impl Project {
             },
             position,
         );
-        self.data.scenes.insert(id.clone(), scene);
+        self.contents.scenes.insert(id.clone(), scene);
         self.layout.scenes.insert(id.clone(), rel);
         self.write_manifest(&manifest)?;
-        self.data.manifest = manifest;
+        self.contents.manifest = manifest;
         Ok(id)
     }
 
@@ -261,7 +262,7 @@ impl Project {
     ) -> Result<Id> {
         self.check_parent(&parent)?;
         let id = Id::generate();
-        let mut manifest = self.data.manifest.clone();
+        let mut manifest = self.contents.manifest.clone();
         insert_node(
             &mut manifest,
             Node {
@@ -273,7 +274,7 @@ impl Project {
             position,
         );
         self.write_manifest(&manifest)?;
-        self.data.manifest = manifest;
+        self.contents.manifest = manifest;
         Ok(id)
     }
 
@@ -291,7 +292,7 @@ impl Project {
     /// file cannot be written.
     pub fn update_scene(&mut self, id: &Id, change: impl FnOnce(&mut Scene)) -> Result<()> {
         let old = self
-            .data
+            .contents
             .scenes
             .get(id)
             .ok_or_else(|| Error::NotFound(id.clone()))?;
@@ -307,7 +308,7 @@ impl Project {
             .cloned()
             .ok_or_else(|| Error::NotFound(id.clone()))?;
         self.write_text(&rel, &render_scene(&scene))?;
-        self.data.scenes.insert(id.clone(), scene);
+        self.contents.scenes.insert(id.clone(), scene);
         if renamed {
             self.finish_rename(id)?;
         }
@@ -329,7 +330,7 @@ impl Project {
         if self.require_node(id)?.kind() == NodeKind::Scene {
             return self.update_scene(id, |scene| change(&mut scene.attributes));
         }
-        let mut manifest = self.data.manifest.clone();
+        let mut manifest = self.contents.manifest.clone();
         let node = manifest
             .binder
             .iter_mut()
@@ -341,12 +342,12 @@ impl Project {
         };
         let old_title = attributes.title.clone();
         change(attributes);
-        if attributes.title != old_title && self.data.attachments.contains_key(id) {
+        if attributes.title != old_title && self.contents.attachments.contains_key(id) {
             let title = attributes.title.clone();
             self.rename_attachment(id, &title)?;
         }
         self.write_manifest(&manifest)?;
-        self.data.manifest = manifest;
+        self.contents.manifest = manifest;
         Ok(())
     }
 
@@ -364,7 +365,7 @@ impl Project {
     /// file gets the new name, then the manifest gets the new comment.
     fn finish_rename(&mut self, id: &Id) -> Result<()> {
         let Some(title) = self
-            .data
+            .contents
             .scenes
             .get(id)
             .map(|scene| scene.attributes.title.clone())
@@ -380,7 +381,7 @@ impl Project {
             self.move_file(&from, &to)?;
             self.layout.scenes.insert(id.clone(), to);
         }
-        let manifest = self.data.manifest.clone();
+        let manifest = self.contents.manifest.clone();
         self.write_manifest(&manifest)
     }
 
@@ -389,7 +390,7 @@ impl Project {
             return Ok(());
         };
         let extension = self
-            .data
+            .contents
             .attachments
             .get(id)
             .map(|a| a.extension.clone())
@@ -427,13 +428,13 @@ impl Project {
             return Err(Error::WouldMakeLoop(id.clone()));
         }
         let old_section = self
-            .data
+            .contents
             .manifest
             .section_of(id)
             .unwrap_or(Section::Manuscript);
         if new_section == Section::Manuscript {
             let file = subtree.iter().find(|node| {
-                self.data
+                self.contents
                     .manifest
                     .node(node)
                     .is_some_and(|n| n.kind() == NodeKind::File)
@@ -445,7 +446,7 @@ impl Project {
         if new_section != old_section {
             self.move_subtree_files(&subtree, new_section)?;
         }
-        let mut manifest = self.data.manifest.clone();
+        let mut manifest = self.contents.manifest.clone();
         let Some(index) = manifest.binder.iter().position(|node| &node.id == id) else {
             return Err(Error::NotFound(id.clone()));
         };
@@ -453,7 +454,7 @@ impl Project {
         node.parent = parent;
         insert_node(&mut manifest, node, position);
         self.write_manifest(&manifest)?;
-        self.data.manifest = manifest;
+        self.contents.manifest = manifest;
         Ok(())
     }
 
@@ -462,7 +463,7 @@ impl Project {
         let mut found = BTreeSet::from([id.clone()]);
         loop {
             let before = found.len();
-            for node in &self.data.manifest.binder {
+            for node in &self.contents.manifest.binder {
                 if let Parent::Folder(parent) = &node.parent
                     && found.contains(parent)
                 {
@@ -511,11 +512,11 @@ impl Project {
     ///
     /// Returns an error if a file cannot be written or moved.
     pub fn cut(&mut self, id: &Id, at: &Timestamp) -> Result<()> {
-        let Some(node) = self.data.manifest.node(id).cloned() else {
+        let Some(node) = self.contents.manifest.node(id).cloned() else {
             return Ok(());
         };
         let children: Vec<Id> = self
-            .data
+            .contents
             .manifest
             .children(&Parent::Folder(id.clone()))
             .iter()
@@ -525,11 +526,11 @@ impl Project {
             self.cut(child, at)?;
         }
         let section = self
-            .data
+            .contents
             .manifest
             .section_of(id)
             .unwrap_or(Section::Manuscript);
-        let siblings = self.data.manifest.children(&node.parent);
+        let siblings = self.contents.manifest.children(&node.parent);
         let after = siblings
             .iter()
             .position(|sibling| &sibling.id == id)
@@ -544,15 +545,15 @@ impl Project {
         let record = self.record_of(&node, cut)?;
 
         self.cut_files(&record)?;
-        let mut manifest = self.data.manifest.clone();
+        let mut manifest = self.contents.manifest.clone();
         manifest.binder.retain(|candidate| &candidate.id != id);
         self.write_manifest(&manifest)?;
-        self.data.manifest = manifest;
-        self.data.scenes.remove(id);
-        self.data.attachments.remove(id);
+        self.contents.manifest = manifest;
+        self.contents.scenes.remove(id);
+        self.contents.attachments.remove(id);
         self.layout.scenes.remove(id);
         self.layout.attachments.remove(id);
-        self.data.records.insert(id.clone(), record);
+        self.contents.records.insert(id.clone(), record);
         Ok(())
     }
 
@@ -561,7 +562,7 @@ impl Project {
         Ok(match &node.content {
             NodeContent::Scene => {
                 let scene = self
-                    .data
+                    .contents
                     .scenes
                     .get(id)
                     .ok_or_else(|| Error::NotFound(id.clone()))?;
@@ -585,7 +586,7 @@ impl Project {
             },
             NodeContent::File(attributes) => {
                 let attachment = self
-                    .data
+                    .contents
                     .attachments
                     .get(id)
                     .ok_or_else(|| Error::NotFound(id.clone()))?;
@@ -661,7 +662,7 @@ impl Project {
 
     fn restore_guarded(&mut self, id: &Id, visiting: &mut BTreeSet<Id>) -> Result<()> {
         let record = self
-            .data
+            .contents
             .records
             .get(id)
             .cloned()
@@ -691,7 +692,7 @@ impl Project {
             _ => record.unknown.clone(),
         };
         self.restore_files(&record, section)?;
-        let mut manifest = self.data.manifest.clone();
+        let mut manifest = self.contents.manifest.clone();
         insert_node(
             &mut manifest,
             Node {
@@ -709,7 +710,7 @@ impl Project {
             ..
         } = &record.kind
         {
-            self.data.scenes.insert(
+            self.contents.scenes.insert(
                 id.clone(),
                 Scene {
                     id: id.clone(),
@@ -722,9 +723,9 @@ impl Project {
             );
         }
         self.write_manifest(&manifest)?;
-        self.data.manifest = manifest;
+        self.contents.manifest = manifest;
         self.finish_restore(&record)?;
-        self.data.records.remove(id);
+        self.contents.records.remove(id);
         Ok(())
     }
 
@@ -734,7 +735,7 @@ impl Project {
             return Ok(cut.from.clone());
         };
         let in_binder = self
-            .data
+            .contents
             .manifest
             .node(from)
             .is_some_and(|node| node.kind() == NodeKind::Folder);
@@ -743,7 +744,7 @@ impl Project {
         }
         let cut_folder = !visiting.contains(from)
             && self
-                .data
+                .contents
                 .records
                 .get(from)
                 .is_some_and(|record| matches!(record.kind, RecordKind::Folder { .. }));
@@ -781,7 +782,9 @@ impl Project {
                     self.layout.record_attachments.remove(id);
                     self.layout.attachments.insert(id.clone(), to);
                 }
-                self.data.attachments.insert(id.clone(), attachment.clone());
+                self.contents
+                    .attachments
+                    .insert(id.clone(), attachment.clone());
             }
             RecordKind::Folder { .. } | RecordKind::Passage { .. } => {}
         }
@@ -794,7 +797,7 @@ impl Project {
         let id = &record.id;
         match &record.kind {
             RecordKind::Scene { .. } => {
-                let Some(scene) = self.data.scenes.get(id) else {
+                let Some(scene) = self.contents.scenes.get(id) else {
                     return Ok(());
                 };
                 let text = render_scene(scene);
@@ -836,8 +839,8 @@ impl Project {
             return self.remove_notes(owner);
         }
         if let NotesOwner::Node(id) = owner
-            && self.data.manifest.node(id).is_none()
-            && !self.data.records.contains_key(id)
+            && self.contents.manifest.node(id).is_none()
+            && !self.contents.records.contains_key(id)
         {
             return Err(Error::NotFound(id.clone()));
         }
@@ -846,9 +849,9 @@ impl Project {
         self.write_text(&relative(NOTES, &name), &text)?;
         match owner {
             NotesOwner::Node(id) => {
-                self.data.notes.insert(id.clone(), text);
+                self.contents.notes.insert(id.clone(), text);
             }
-            NotesOwner::Project => self.data.project_notes = Some(text),
+            NotesOwner::Project => self.contents.project_notes = Some(text),
         }
         Ok(())
     }
@@ -865,9 +868,9 @@ impl Project {
         self.layout.bases.remove(&rel);
         match owner {
             NotesOwner::Node(id) => {
-                self.data.notes.remove(id);
+                self.contents.notes.remove(id);
             }
-            NotesOwner::Project => self.data.project_notes = None,
+            NotesOwner::Project => self.contents.project_notes = None,
         }
         Ok(())
     }

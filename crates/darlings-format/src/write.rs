@@ -7,7 +7,7 @@ use crate::disk::{check_new_name, find_existing, find_notes, relative};
 use crate::error::{Error, Result};
 use crate::fsio::{Digest, Expect, make_folder, read_optional, write_atomic};
 use crate::manifest::{MANIFEST_NAME, parse_manifest, render_manifest};
-use crate::model::{ProjectData, RecordKind, Section};
+use crate::model::{ProjectContents, RecordKind, Section};
 use crate::names::{PROJECT_NOTES_NAME, file_name, notes_file_name};
 use crate::read::{GRAVEYARD, MANUSCRIPT, NOTES, RESEARCH};
 use crate::scene_file::{decode_text, render_record, render_scene};
@@ -85,7 +85,7 @@ impl Writer<'_> {
 ///
 /// Returns an error if a file cannot be written, if a new name breaks the
 /// rules of section 11, or if another device changed a file during the write.
-pub fn write(root: &Path, data: &ProjectData) -> Result<WriteReport> {
+pub fn write(root: &Path, contents: &ProjectContents) -> Result<WriteReport> {
     for folder in [MANUSCRIPT, RESEARCH, GRAVEYARD, NOTES, DARLINGS_FOLDER] {
         make_folder(&root.join(folder), Path::new(folder))?;
     }
@@ -98,14 +98,20 @@ pub fn write(root: &Path, data: &ProjectData) -> Result<WriteReport> {
         writer.put(DARLINGS_FOLDER, ".gitignore", DARLINGS_GITIGNORE.as_bytes())?;
     }
 
-    for (id, scene) in &data.scenes {
-        let section = data.manifest.section_of(id).unwrap_or(Section::Manuscript);
+    for (id, scene) in &contents.scenes {
+        let section = contents
+            .manifest
+            .section_of(id)
+            .unwrap_or(Section::Manuscript);
         let name = writer.name_for(section.name(), id, true, &scene.attributes.title, "md")?;
         writer.put(section.name(), &name, render_scene(scene).as_bytes())?;
     }
-    for (id, attachment) in &data.attachments {
-        let section = data.manifest.section_of(id).unwrap_or(Section::Research);
-        let title = data
+    for (id, attachment) in &contents.attachments {
+        let section = contents
+            .manifest
+            .section_of(id)
+            .unwrap_or(Section::Research);
+        let title = contents
             .manifest
             .node(id)
             .and_then(|node| match &node.content {
@@ -116,7 +122,7 @@ pub fn write(root: &Path, data: &ProjectData) -> Result<WriteReport> {
         let name = writer.name_for(section.name(), id, false, title, &attachment.extension)?;
         writer.put(section.name(), &name, &attachment.bytes)?;
     }
-    for (id, record) in &data.records {
+    for (id, record) in &contents.records {
         let name = writer.name_for(GRAVEYARD, id, true, &record.attributes.title, "md")?;
         writer.put(GRAVEYARD, &name, render_record(record).as_bytes())?;
         if let RecordKind::File { attachment, .. } = &record.kind {
@@ -128,21 +134,21 @@ pub fn write(root: &Path, data: &ProjectData) -> Result<WriteReport> {
             )?;
         }
     }
-    for (id, text) in &data.notes {
+    for (id, text) in &contents.notes {
         let name = find_notes(root, id)?.unwrap_or_else(|| notes_file_name(id));
         writer.put(NOTES, &name, normalize_notes(text).as_bytes())?;
     }
-    if let Some(text) = &data.project_notes {
+    if let Some(text) = &contents.project_notes {
         writer.put(NOTES, PROJECT_NOTES_NAME, normalize_notes(text).as_bytes())?;
     }
 
-    let scene_titles: BTreeMap<Id, String> = data
+    let scene_titles: BTreeMap<Id, String> = contents
         .scenes
         .iter()
         .map(|(id, scene)| (id.clone(), scene.attributes.title.clone()))
         .collect();
     let existing = existing_comments(root)?;
-    let manifest = render_manifest(&data.manifest, &scene_titles, &existing);
+    let manifest = render_manifest(&contents.manifest, &scene_titles, &existing);
     writer.put("", MANIFEST_NAME, manifest.as_bytes())?;
     Ok(writer.report)
 }
