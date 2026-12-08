@@ -10,7 +10,7 @@ The idea is to treat a manuscript the way software treats source code. A writer 
 
 Darlings is pre-alpha. There is nothing to install yet.
 
-Work is in Phase 0: the project format and the Scrivener importer. The format specification is in progress. No application code exists yet.
+Work is in Phase 0: the project format and the Scrivener importer. The format specification (version 0.1, draft) is in `spec/format.md`. The `darlings-format` crate reads, validates and writes projects. No application code exists yet.
 
 ## Principles
 
@@ -43,7 +43,7 @@ just setup
 just check
 ```
 
-`just check` runs all the checks that CI runs. While the repository has no Rust or app code, it checks spelling only.
+`just check` runs all the checks that CI runs. The checks for the app skip themselves until the app exists.
 
 ## Contribute
 
