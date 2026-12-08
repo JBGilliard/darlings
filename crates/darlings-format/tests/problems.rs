@@ -237,7 +237,7 @@ fn node_file_misplaced_is_still_used() {
     });
     assert_code(&dir, Code::NodeFileMisplaced);
     let project = Project::open(dir.path()).expect("opens");
-    assert!(project.data().scenes.contains_key(&fixture::id(SALT)));
+    assert!(project.contents().scenes.contains_key(&fixture::id(SALT)));
 }
 
 #[test]
@@ -422,7 +422,10 @@ fn conflict_copy_rule_2_id_without_the_form() {
     assert_conflict(&dir, 2, "Joe's conflicted copy");
     let project = Project::open(dir.path()).expect("opens");
     assert!(
-        project.data().scenes.contains_key(&fixture::id(ARRIVAL)),
+        project
+            .contents()
+            .scenes
+            .contains_key(&fixture::id(ARRIVAL)),
         "the primary file is used"
     );
 }

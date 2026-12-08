@@ -426,7 +426,7 @@ impl Record {
 /// The model has no file names. The names follow from the IDs and the titles
 /// (spec section 11).
 #[derive(Clone, PartialEq, Eq, Debug)]
-pub struct ProjectData {
+pub struct ProjectContents {
     /// The manifest.
     pub manifest: Manifest,
     /// The scenes of the binder, by ID. A scene is in the section that its
@@ -442,7 +442,7 @@ pub struct ProjectData {
     pub project_notes: Option<String>,
 }
 
-impl ProjectData {
+impl ProjectContents {
     /// A project with a manifest and nothing else.
     #[must_use]
     pub fn new(manifest: Manifest) -> Self {

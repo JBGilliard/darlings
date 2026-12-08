@@ -3,7 +3,7 @@
 //! This crate implements the project format of `spec/format.md`, version 0.1.
 //! It is the only code that knows the layout of a project on the disk.
 //!
-//! - [`Project::open`] reads a project into a [`ProjectData`] model and finds
+//! - [`Project::open`] reads a project into a [`ProjectContents`] model and finds
 //!   its [`Problem`]s.
 //! - The operations of [`Project`] change a project on the disk: add, change,
 //!   rename, move, cut and restore a node, and set notes.
@@ -34,7 +34,7 @@ pub use error::{Error, Result};
 pub use manifest::MANIFEST_NAME;
 pub use model::{
     Attachment, Attributes, Definition, Manifest, Node, NodeContent, NodeCut, NodeKind, Parent,
-    PassageCut, ProjectData, Record, RecordKind, Scene, Section, Targets, Unknown, Value,
+    PassageCut, ProjectContents, Record, RecordKind, Scene, Section, Targets, Unknown, Value,
 };
 pub use names::{
     MAX_NAME_BYTES, MAX_PATH_UNITS, NameError, ParsedName, attachment_extension, check_file_name,

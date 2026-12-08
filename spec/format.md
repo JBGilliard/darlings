@@ -757,7 +757,7 @@ A producer MUST write each file with these steps:
 1. Create a temporary file in the same folder as the target. The name of the temporary file is `.darlings-tmp-` and 16 random hexadecimal digits. Create it so that it fails if the name exists.
 2. Write all the bytes to the temporary file.
 3. Flush the temporary file to the disk (`fsync` on Linux, `F_FULLFSYNC` on macOS, `FlushFileBuffers` on Windows).
-4. Rename the temporary file to the name of the target. The rename replaces the target in one operation (`rename` on Linux and macOS, `MoveFileExW` with `MOVEFILE_REPLACE_EXISTING` and `MOVEFILE_WRITE_THROUGH` on Windows).
+4. Rename the temporary file to the name of the target. The rename replaces the target in one operation (`rename` on Linux and macOS, `MoveFileExW` with `MOVEFILE_REPLACE_EXISTING` and `MOVEFILE_WRITE_THROUGH` on Windows). A producer on Windows MAY omit `MOVEFILE_WRITE_THROUGH`. The rename stays atomic, but a power loss can undo it. ADR 0029 records this choice.
 5. On Linux and macOS, flush the folder to the disk.
 
 If a step fails before step 4, the producer deletes the temporary file. The target does not change.

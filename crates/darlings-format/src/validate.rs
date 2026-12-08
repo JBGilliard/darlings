@@ -2,18 +2,20 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::model::{Attributes, NodeContent, NodeKind, Parent, ProjectData, RecordKind, Section};
+use crate::model::{
+    Attributes, NodeContent, NodeKind, Parent, ProjectContents, RecordKind, Section,
+};
 use crate::problem::{Code, Problem};
 use crate::types::{Id, find_ulids};
 
 /// Finds the problems that follow from the content of the model alone.
-pub(crate) fn validate_data(data: &ProjectData) -> Vec<Problem> {
+pub(crate) fn validate_contents(contents: &ProjectContents) -> Vec<Problem> {
     let mut problems = Vec::new();
-    check_binder(data, &mut problems);
-    check_definitions(data, &mut problems);
-    check_keys(data, &mut problems);
-    check_notes(data, &mut problems);
-    check_links(data, &mut problems);
+    check_binder(contents, &mut problems);
+    check_definitions(contents, &mut problems);
+    check_keys(contents, &mut problems);
+    check_notes(contents, &mut problems);
+    check_links(contents, &mut problems);
     problems
 }
 
@@ -23,8 +25,8 @@ fn manifest_problem(code: Code, message: impl Into<String>, id: &Id) -> Problem 
         .about(id)
 }
 
-fn check_binder(data: &ProjectData, problems: &mut Vec<Problem>) {
-    let manifest = &data.manifest;
+fn check_binder(contents: &ProjectContents, problems: &mut Vec<Problem>) {
+    let manifest = &contents.manifest;
     let mut seen = BTreeSet::new();
     for node in &manifest.binder {
         if !seen.insert(node.id.clone()) {
@@ -98,8 +100,8 @@ fn report_loops(by_id: &BTreeMap<&Id, &crate::model::Node>, problems: &mut Vec<P
     }
 }
 
-fn check_definitions(data: &ProjectData, problems: &mut Vec<Problem>) {
-    let manifest = &data.manifest;
+fn check_definitions(contents: &ProjectContents, problems: &mut Vec<Problem>) {
+    let manifest = &contents.manifest;
     for (name, definitions) in [
         ("labels", &manifest.labels),
         ("statuses", &manifest.statuses),
@@ -120,8 +122,8 @@ fn check_definitions(data: &ProjectData, problems: &mut Vec<Problem>) {
     }
 }
 
-fn check_keys(data: &ProjectData, problems: &mut Vec<Problem>) {
-    let manifest = &data.manifest;
+fn check_keys(contents: &ProjectContents, problems: &mut Vec<Problem>) {
+    let manifest = &contents.manifest;
     let defined = |list: &[crate::model::Definition], key: &str| list.iter().any(|d| d.key == key);
     let mut check = |id: &Id, attributes: &Attributes| {
         let mut missing = |kind: &str, key: &str| {
@@ -149,7 +151,7 @@ fn check_keys(data: &ProjectData, problems: &mut Vec<Problem>) {
             }
         }
     };
-    for scene in data.scenes.values() {
+    for scene in contents.scenes.values() {
         check(&scene.id, &scene.attributes);
     }
     for node in &manifest.binder {
@@ -159,9 +161,9 @@ fn check_keys(data: &ProjectData, problems: &mut Vec<Problem>) {
     }
 }
 
-fn check_notes(data: &ProjectData, problems: &mut Vec<Problem>) {
-    for id in data.notes.keys() {
-        if data.manifest.node(id).is_none() && !data.records.contains_key(id) {
+fn check_notes(contents: &ProjectContents, problems: &mut Vec<Problem>) {
+    for id in contents.notes.keys() {
+        if contents.manifest.node(id).is_none() && !contents.records.contains_key(id) {
             problems.push(
                 Problem::new(
                     Code::NotesOrphan,
@@ -187,8 +189,9 @@ fn link_targets(text: &str) -> Vec<Id> {
     targets
 }
 
-fn check_links(data: &ProjectData, problems: &mut Vec<Problem>) {
-    let exists = |id: &Id| data.manifest.node(id).is_some() || data.records.contains_key(id);
+fn check_links(contents: &ProjectContents, problems: &mut Vec<Problem>) {
+    let exists =
+        |id: &Id| contents.manifest.node(id).is_some() || contents.records.contains_key(id);
     let mut check = |source: &Id, text: &str| {
         for target in link_targets(text) {
             if !exists(&target) {
@@ -202,20 +205,20 @@ fn check_links(data: &ProjectData, problems: &mut Vec<Problem>) {
             }
         }
     };
-    for scene in data.scenes.values() {
+    for scene in contents.scenes.values() {
         check(&scene.id, &scene.body);
     }
-    for record in data.records.values() {
+    for record in contents.records.values() {
         match &record.kind {
             RecordKind::Scene { body, .. } => check(&record.id, body),
             RecordKind::Passage { text, .. } => check(&record.id, text),
             RecordKind::Folder { .. } | RecordKind::File { .. } => {}
         }
     }
-    for (id, text) in &data.notes {
+    for (id, text) in &contents.notes {
         check(id, text);
     }
-    if let Some(text) = &data.project_notes {
-        check(&data.manifest.id, text);
+    if let Some(text) = &contents.project_notes {
+        check(&contents.manifest.id, text);
     }
 }

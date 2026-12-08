@@ -8,7 +8,7 @@ use std::time::SystemTime;
 use crate::error::{Error, Result};
 use crate::fsio::{Digest, read_optional};
 use crate::manifest::{MANIFEST_NAME, ParsedManifest, parse_manifest};
-use crate::model::{Attachment, NodeContent, ProjectData, Record, RecordKind, Scene, Section};
+use crate::model::{Attachment, NodeContent, ProjectContents, Record, RecordKind, Scene, Section};
 use crate::names::{
     MAX_PATH_UNITS, PROJECT_NOTES_NAME, TEMP_PREFIX, colliding_names, has_conflict_text,
     ids_in_name, parse_file_name, parse_notes_name, path_units,
@@ -16,7 +16,7 @@ use crate::names::{
 use crate::problem::{Code, Problem};
 use crate::scene_file::{decode_text, has_front_matter, parse_record, parse_scene};
 use crate::types::Id;
-use crate::validate::validate_data;
+use crate::validate::validate_contents;
 
 pub(crate) const MANUSCRIPT: &str = "manuscript";
 pub(crate) const RESEARCH: &str = "research";
@@ -41,7 +41,7 @@ pub(crate) struct Layout {
 
 /// A project that was read.
 pub(crate) struct Loaded {
-    pub(crate) data: ProjectData,
+    pub(crate) contents: ProjectContents,
     pub(crate) layout: Layout,
     pub(crate) problems: Vec<Problem>,
     pub(crate) manifest_lossy: bool,
@@ -171,21 +171,21 @@ pub(crate) fn load(root: &Path) -> Result<Loaded> {
         }
     }
 
-    let mut data = ProjectData::new(manifest);
+    let mut contents = ProjectContents::new(manifest);
     let mut folders: BTreeMap<&str, Folder> = BTreeMap::new();
     for (name, entries) in listings {
         if name == NOTES {
-            reader.read_notes(entries, &mut data)?;
+            reader.read_notes(entries, &mut contents)?;
         } else {
             folders.insert(name, reader.classify(name, entries));
         }
     }
-    reader.assemble(&mut folders, &mut data)?;
+    reader.assemble(&mut folders, &mut contents)?;
 
     let mut problems = reader.problems;
-    problems.extend(validate_data(&data));
+    problems.extend(validate_contents(&contents));
     Ok(Loaded {
-        data,
+        contents,
         layout: reader.layout,
         problems,
         manifest_lossy: lossy,
@@ -370,7 +370,7 @@ impl Reader<'_> {
         }
     }
 
-    fn read_notes(&mut self, entries: Vec<Entry>, data: &mut ProjectData) -> Result<()> {
+    fn read_notes(&mut self, entries: Vec<Entry>, contents: &mut ProjectContents) -> Result<()> {
         self.report_name_problems(NOTES, &entries);
         for entry in entries {
             if entry.name.starts_with(TEMP_PREFIX) {
@@ -396,9 +396,9 @@ impl Reader<'_> {
             };
             match id {
                 Some(id) => {
-                    data.notes.insert(id, text);
+                    contents.notes.insert(id, text);
                 }
-                None => data.project_notes = Some(text),
+                None => contents.project_notes = Some(text),
             }
         }
         Ok(())
@@ -408,7 +408,7 @@ impl Reader<'_> {
         &mut self,
         folder: &str,
         candidate: Candidate,
-        data: &ProjectData,
+        contents: &ProjectContents,
     ) -> Option<ParsedFile> {
         let text = self.read_text(&candidate.entry)?;
         if !has_front_matter(&text) {
@@ -418,7 +418,7 @@ impl Reader<'_> {
             );
             return None;
         }
-        let is_record = folder == GRAVEYARD && data.manifest.node(&candidate.id).is_none();
+        let is_record = folder == GRAVEYARD && contents.manifest.node(&candidate.id).is_none();
         let parsed = if is_record {
             parse_record(&text).map(Content::Record)
         } else {
@@ -447,7 +447,7 @@ impl Reader<'_> {
     fn assemble(
         &mut self,
         folders: &mut BTreeMap<&str, Folder>,
-        data: &mut ProjectData,
+        contents: &mut ProjectContents,
     ) -> Result<()> {
         // Parse every text file of the three folders.
         let mut parsed: BTreeMap<&str, Vec<ParsedFile>> = BTreeMap::new();
@@ -455,7 +455,7 @@ impl Reader<'_> {
         for (folder, content) in std::mem::take(folders) {
             for candidate in content.candidates {
                 if candidate.is_text() {
-                    if let Some(file) = self.parse_text_file(folder, candidate, data) {
+                    if let Some(file) = self.parse_text_file(folder, candidate, contents) {
                         parsed.entry(folder).or_default().push(file);
                     }
                 } else {
@@ -466,7 +466,7 @@ impl Reader<'_> {
         self.resolve_id_conflicts(&mut parsed);
 
         // The scenes and the attachments of the binder.
-        let nodes: Vec<(Id, NodeContent)> = data
+        let nodes: Vec<(Id, NodeContent)> = contents
             .manifest
             .binder
             .iter()
@@ -477,14 +477,19 @@ impl Reader<'_> {
             if !seen.insert(id.clone()) {
                 continue;
             }
-            let expected = data.manifest.section_of(&id).unwrap_or(Section::Manuscript);
+            let expected = contents
+                .manifest
+                .section_of(&id)
+                .unwrap_or(Section::Manuscript);
             match content {
-                NodeContent::Scene => self.attach_scene(&id, expected, &mut parsed, data),
-                NodeContent::File(_) => self.attach_file(&id, expected, &mut attachments, data)?,
+                NodeContent::Scene => self.attach_scene(&id, expected, &mut parsed, contents),
+                NodeContent::File(_) => {
+                    self.attach_file(&id, expected, &mut attachments, contents)?
+                }
                 NodeContent::Folder(_) => {}
             }
         }
-        self.report_leftovers(parsed, attachments, data)
+        self.report_leftovers(parsed, attachments, contents)
     }
 
     /// Rule 4 of section 13.3, and the ID that differs from the name.
@@ -526,7 +531,7 @@ impl Reader<'_> {
         id: &Id,
         expected: Section,
         parsed: &mut BTreeMap<&str, Vec<ParsedFile>>,
-        data: &mut ProjectData,
+        contents: &mut ProjectContents,
     ) {
         let order = [expected.name(), other_section(expected), GRAVEYARD];
         for (rank, folder) in order.iter().enumerate() {
@@ -559,7 +564,7 @@ impl Reader<'_> {
             self.layout
                 .scenes
                 .insert(id.clone(), file.candidate.entry.path);
-            data.scenes.insert(id.clone(), scene);
+            contents.scenes.insert(id.clone(), scene);
             return;
         }
         if !self.has_unreadable_file(id) {
@@ -586,7 +591,7 @@ impl Reader<'_> {
         id: &Id,
         expected: Section,
         attachments: &mut BTreeMap<&str, Vec<Candidate>>,
-        data: &mut ProjectData,
+        contents: &mut ProjectContents,
     ) -> Result<()> {
         for (rank, folder) in [expected.name(), other_section(expected), GRAVEYARD]
             .iter()
@@ -614,7 +619,7 @@ impl Reader<'_> {
                     .about(id),
                 );
             }
-            data.attachments.insert(
+            contents.attachments.insert(
                 id.clone(),
                 Attachment {
                     extension: file.extension,
@@ -640,7 +645,7 @@ impl Reader<'_> {
         &mut self,
         parsed: BTreeMap<&str, Vec<ParsedFile>>,
         mut attachments: BTreeMap<&str, Vec<Candidate>>,
-        data: &mut ProjectData,
+        contents: &mut ProjectContents,
     ) -> Result<()> {
         for (folder, files) in parsed {
             for file in files {
@@ -656,7 +661,7 @@ impl Reader<'_> {
                         self.layout
                             .records
                             .insert(record.id.clone(), file.candidate.entry.path);
-                        data.records.insert(record.id.clone(), record);
+                        contents.records.insert(record.id.clone(), record);
                     }
                     Content::Scene(scene) => {
                         self.problems.push(
