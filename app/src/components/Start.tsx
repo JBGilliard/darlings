@@ -41,7 +41,7 @@ export function Start() {
   return (
     <main className="start">
       <h1>Darlings</h1>
-      <p className="tagline">Kill your darlings. We keep the bodies.</p>
+      <p className="tagline">Kill your darlings.</p>
 
       {creating ? (
         <form

@@ -1,6 +1,6 @@
 # Darlings
 
-*Kill your darlings. We keep the bodies.*
+*Kill your darlings.*
 
 Darlings is a free, open-source writing app for long-form work: novels, nonfiction books, theses and scripts. It aims to replace Scrivener and the stack of tools that writers use around it.
 
