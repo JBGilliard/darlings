@@ -31,17 +31,31 @@ fn main() -> ExitCode {
 
     let start = Instant::now();
     let overview = session.overview();
-    println!("overview of {} nodes: {:.1} ms", overview.nodes.len(), milliseconds(start));
+    println!(
+        "overview of {} nodes: {:.1} ms",
+        overview.nodes.len(),
+        milliseconds(start)
+    );
     println!("manuscript words: {}", overview.totals.manuscript);
 
-    let scenes: Vec<_> =
-        overview.nodes.iter().filter(|node| node.kind == NodeKind::Scene).collect();
+    let scenes: Vec<_> = overview
+        .nodes
+        .iter()
+        .filter(|node| node.kind == NodeKind::Scene)
+        .collect();
     let target = scenes[scenes.len() / 2];
-    let mut text = session.scene(&target.id).map(|scene| scene.body).unwrap_or_default();
+    let mut text = session
+        .scene(&target.id)
+        .map(|scene| scene.body)
+        .unwrap_or_default();
     text.push_str("One more line.\n");
     let start = Instant::now();
     let saved = session.save_scene(&target.id, &text);
-    println!("save of one scene: {:.1} ms ({})", milliseconds(start), saved.is_ok());
+    println!(
+        "save of one scene: {:.1} ms ({})",
+        milliseconds(start),
+        saved.is_ok()
+    );
 
     let first = scenes[0];
     let last = scenes[scenes.len() - 1];

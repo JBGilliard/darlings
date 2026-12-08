@@ -16,7 +16,7 @@ use darlings_format::{
 
 const SYLLABLES: [&str; 24] = [
     "an", "bor", "cal", "dem", "el", "fen", "gar", "hal", "is", "jor", "kel", "lun", "mar", "nor",
-    "or", "pel", "quin", "rin", "sal", "tor", "ul", "ven", "wyn", "zar",
+    "or", "pel", "quin", "rhen", "sal", "tor", "ul", "ven", "wyn", "zar",
 ];
 const PARTS: usize = 10;
 const CHAPTERS_PER_PART: usize = 10;
@@ -38,7 +38,9 @@ impl Random {
 
 fn word(random: &mut Random) -> String {
     let count = 1 + random.below(3);
-    (0..count).map(|_| SYLLABLES[random.below(24) as usize]).collect()
+    (0..count)
+        .map(|_| SYLLABLES[random.below(24) as usize])
+        .collect()
 }
 
 fn text(random: &mut Random, words: usize) -> String {
@@ -74,8 +76,14 @@ fn main() -> ExitCode {
         eprintln!("usage: generate_project <folder> [words] [scenes]");
         return ExitCode::FAILURE;
     };
-    let words: usize = args.get(1).and_then(|text| text.parse().ok()).unwrap_or(500_000);
-    let scenes: usize = args.get(2).and_then(|text| text.parse().ok()).unwrap_or(2_000);
+    let words: usize = args
+        .get(1)
+        .and_then(|text| text.parse().ok())
+        .unwrap_or(500_000);
+    let scenes: usize = args
+        .get(2)
+        .and_then(|text| text.parse().ok())
+        .unwrap_or(2_000);
     let mut random = Random(0x9E37_79B9_7F4A_7C15);
 
     let mut contents = ProjectContents::new(Manifest::new("A very long book"));
@@ -93,7 +101,10 @@ fn main() -> ExitCode {
             contents.manifest.binder.push(Node {
                 id: chapter_id.clone(),
                 parent: Parent::Folder(part_id.clone()),
-                content: NodeContent::Folder(Attributes::titled(format!("Chapter {}", chapter + 1))),
+                content: NodeContent::Folder(Attributes::titled(format!(
+                    "Chapter {}",
+                    chapter + 1
+                ))),
                 unknown: Vec::new(),
             });
             chapters.push(chapter_id);
