@@ -327,7 +327,7 @@ export const useProject = create<ProjectState>((set, get) => {
     },
 
     changed: (id, read, words) => {
-      set({ liveWords: words });
+      if (id === get().selected) set({ liveWords: words });
       autosave.schedule(id, read);
     },
 

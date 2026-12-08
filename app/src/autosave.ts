@@ -9,6 +9,12 @@ interface Pending {
   read: () => string;
 }
 
+/** A change with its text, read when the write was started. */
+interface Job {
+  id: string;
+  text: string;
+}
+
 export interface AutosaveOptions {
   write: (id: string, text: string) => Promise<SaveOutcome>;
   onState: (state: SaveState, error?: unknown) => void;
@@ -54,16 +60,18 @@ export class Autosave {
       clearTimeout(this.timer);
       this.timer = null;
     }
-    const job = this.pending;
-    if (!job) return;
+    const pending = this.pending;
+    if (!pending) return;
     this.pending = null;
+    // Read now: an editor can be gone before an earlier write ends.
+    const job = { id: pending.id, text: pending.read() };
     this.tail = this.tail.then(() => this.run(job));
   }
 
-  private async run(job: Pending): Promise<void> {
+  private async run(job: Job): Promise<void> {
     this.options.onState("saving");
     try {
-      const outcome = await this.options.write(job.id, job.read());
+      const outcome = await this.options.write(job.id, job.text);
       this.failed = false;
       this.options.onSaved(job.id, outcome);
       if (!this.pending) this.options.onState("saved");
@@ -71,7 +79,7 @@ export class Autosave {
       this.failed = true;
       this.options.onState("failed", error);
       // The text stays in the editor. Try again with the next change or flush.
-      if (!this.pending) this.pending = job;
+      if (!this.pending) this.pending = { id: job.id, read: () => job.text };
     }
   }
 

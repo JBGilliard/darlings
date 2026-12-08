@@ -2,6 +2,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useEffect } from "react";
 import { api } from "./api";
 import { Binder } from "./components/Binder";
+import { Combined } from "./components/Combined";
 import { Corkboard } from "./components/Corkboard";
 import { Suggestions } from "./components/fields";
 import { Help } from "./components/Help";
@@ -69,6 +70,8 @@ export function App() {
           <Corkboard />
         ) : view === "outliner" ? (
           <Outliner />
+        ) : view === "combined" ? (
+          <Combined />
         ) : selected && kind === "scene" ? (
           <SceneEditor id={selected} />
         ) : (

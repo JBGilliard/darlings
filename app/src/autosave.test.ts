@@ -46,6 +46,30 @@ describe("Autosave", () => {
     expect(states.at(-1)).toBe("saved");
   });
 
+  it("reads the text when the write starts, not when the write runs", async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const write = vi
+      .fn<(id: string, text: string) => Promise<SaveOutcome>>()
+      .mockImplementationOnce(async () => {
+        await gate;
+        return outcome;
+      })
+      .mockResolvedValue(outcome);
+    const { autosave } = setup(write);
+    autosave.schedule("a", () => "first");
+    const first = autosave.flush();
+    let text = "second";
+    autosave.schedule("b", () => text);
+    const second = autosave.flush();
+    text = "gone";
+    release();
+    await Promise.all([first, second]);
+    expect(write).toHaveBeenLastCalledWith("b", "second");
+  });
+
   it("writes the earlier scene before the next one", async () => {
     const { autosave, write } = setup();
     autosave.schedule("a", () => "first");

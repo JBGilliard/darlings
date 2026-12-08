@@ -5,6 +5,7 @@ import {
   destination,
   insertionPoint,
   isWithin,
+  readingOrder,
   sceneOrder,
   scopeOf,
   visibleRows,
@@ -49,6 +50,17 @@ describe("visibleRows", () => {
       ["two", 1],
       ["three", 0],
     ]);
+  });
+});
+
+describe("readingOrder", () => {
+  it("lists each folder before the scenes inside it", () => {
+    expect(readingOrder(nodes).map((entry) => entry.id)).toEqual(["part", "one", "two", "three"]);
+  });
+
+  it("leaves out research", () => {
+    const withResearch = [...nodes, node("notes", "research")];
+    expect(readingOrder(withResearch).map((entry) => entry.id)).not.toContain("notes");
   });
 });
 

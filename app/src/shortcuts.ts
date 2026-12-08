@@ -46,6 +46,8 @@ export function handleShortcut(event: KeyboardEvent): boolean {
     view.setView("corkboard");
   } else if (chord(event, "3")) {
     view.setView("outliner");
+  } else if (chord(event, "4")) {
+    view.setView("combined");
   } else if (chord(event, "\\")) {
     view.toggleInspector();
   } else if (chord(event, "/")) {

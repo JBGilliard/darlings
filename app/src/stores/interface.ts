@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 
-export type View = "write" | "corkboard" | "outliner";
+export type View = "write" | "corkboard" | "outliner" | "combined";
 
 interface InterfaceState {
   view: View;
