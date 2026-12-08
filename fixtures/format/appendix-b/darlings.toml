@@ -1,0 +1,111 @@
+format_version = "0.1"
+id = "01KAV9FT004TFF59TDWH9EDD1R"
+title = "The Salt Road"
+subtitle = "A novel"
+authors = ["Mara Voss"]
+language = "en-GB"
+created = 2026-11-24T08:00:00Z
+
+[targets]
+words = 90000
+session_words = 1000
+deadline = 2027-06-01
+
+[[labels]]
+key = "pov-mara"
+name = "Mara"
+color = "#2a6f97"
+
+[[labels]]
+key = "pov-jonas"
+name = "Jonas"
+color = "#bc4749"
+
+[[statuses]]
+key = "draft"
+name = "First draft"
+
+[[statuses]]
+key = "revised"
+name = "Revised"
+
+[[statuses]]
+key = "final"
+name = "Final"
+
+[[keywords]]
+key = "sea"
+name = "Sea"
+color = "#4d908e"
+
+[[keywords]]
+key = "salt"
+name = "Salt"
+
+[[binder]]
+id = "01KAZ1N0W02R00K6AGV0VFCXEC" # Epigraph
+kind = "scene"
+parent = "manuscript"
+
+[[binder]]
+id = "01KAW1GVC01HEAD8X4A1JH69RE" # Part one
+kind = "folder"
+parent = "manuscript"
+title = "Part one"
+
+[[binder]]
+id = "01KAWSHWR0H4QX4FR84G98PBSK" # Chapter 1
+kind = "folder"
+parent = "01KAW1GVC01HEAD8X4A1JH69RE"
+title = "Chapter 1"
+synopsis = "Mara arrives in the salt town and meets the people who will help her."
+
+[[binder]]
+id = "01KAZSP28027H6P3AMKDQG6STT" # Arrival
+kind = "scene"
+parent = "01KAWSHWR0H4QX4FR84G98PBSK"
+
+[[binder]]
+id = "01KB0HQ3M0HM8HEE7QV4YSR5S4" # The inn
+kind = "scene"
+parent = "01KAWSHWR0H4QX4FR84G98PBSK"
+
+[[binder]]
+id = "01KAXHJY40JMRNV7E9Z0C1HT0H" # Chapter 2
+kind = "folder"
+parent = "01KAW1GVC01HEAD8X4A1JH69RE"
+title = "Chapter 2"
+
+[[binder]]
+id = "01KB19R500TEP0Y8EXPSPATJH6" # The crossing
+kind = "scene"
+parent = "01KAXHJY40JMRNV7E9Z0C1HT0H"
+
+[[binder]]
+id = "01KAY9KZG0G7KYHRJXJG7DJ13N" # Part two
+kind = "folder"
+parent = "manuscript"
+title = "Part two"
+
+[[binder]]
+id = "01KB21S6C0YA61ZCBW4E8C34PF" # Salt
+kind = "scene"
+parent = "01KAY9KZG0G7KYHRJXJG7DJ13N"
+
+[[binder]]
+id = "01KB2ST7R0M2FT2W5K70WJCC2S" # Places
+kind = "folder"
+parent = "research"
+title = "Places"
+
+[[binder]]
+id = "01KB3HV9401ZBF578DN6AKYJ7H" # The salt road
+kind = "scene"
+parent = "01KB2ST7R0M2FT2W5K70WJCC2S"
+
+[[binder]]
+id = "01KB49WAG0CP69BSGAYP9VT16F" # Coast map
+kind = "file"
+parent = "research"
+title = "Coast map"
+synopsis = "A sketch of the coast between the town and the salt flats."
