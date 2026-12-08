@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MANUSCRIPT, type NodeView } from "./api";
-import { destination, insertionPoint, isWithin, sceneOrder, visibleRows } from "./tree";
+import { applyMove, destination, insertionPoint, isWithin, sceneOrder, visibleRows } from "./tree";
 
 function node(id: string, parent: string, kind: NodeView["kind"] = "scene"): NodeView {
   return {
@@ -93,5 +93,37 @@ describe("insertionPoint", () => {
 
   it("goes to the end of the manuscript when nothing is selected", () => {
     expect(insertionPoint(nodes, null)).toEqual({ parent: MANUSCRIPT, index: null });
+  });
+});
+
+describe("applyMove", () => {
+  const order = (list: NodeView[], parent: string) =>
+    list.filter((entry) => entry.parent === parent).map((entry) => entry.id);
+
+  it("moves a node in front of a sibling", () => {
+    const moved = applyMove(nodes, "three", { parent: "part", index: 1 });
+    expect(order(moved, "part")).toEqual(["one", "three", "two"]);
+    expect(order(moved, MANUSCRIPT)).toEqual(["part"]);
+  });
+
+  it("moves a node to the end of a folder", () => {
+    const moved = applyMove(nodes, "three", { parent: "part", index: null });
+    expect(order(moved, "part")).toEqual(["one", "two", "three"]);
+  });
+
+  it("moves a node into an empty folder", () => {
+    const withEmpty = [...nodes, node("empty", MANUSCRIPT, "folder")];
+    const moved = applyMove(withEmpty, "one", { parent: "empty", index: null });
+    expect(order(moved, "empty")).toEqual(["one"]);
+    expect(order(moved, "part")).toEqual(["two"]);
+  });
+
+  it("counts the siblings without the moved node", () => {
+    const moved = applyMove(nodes, "one", { parent: "part", index: 1 });
+    expect(order(moved, "part")).toEqual(["two", "one"]);
+  });
+
+  it("leaves the nodes alone when the node does not exist", () => {
+    expect(applyMove(nodes, "missing", { parent: "part", index: 0 })).toBe(nodes);
   });
 });

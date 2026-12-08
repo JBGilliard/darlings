@@ -107,3 +107,25 @@ export function insertionPoint(nodes: NodeView[], selected: string | null): Dest
 export function wordsOf(nodes: NodeView[], id: string | null): number {
   return nodes.find((node) => node.id === id)?.words ?? 0;
 }
+
+/**
+ * The binder after a move, as the Rust side will answer it. The window shows
+ * this at once, and replaces it with the answer when that arrives. Only the
+ * order of the nodes with one parent matters, so the moved node goes in front
+ * of the sibling that it must precede, or after the last sibling.
+ */
+export function applyMove(nodes: NodeView[], moving: string, to: Destination): NodeView[] {
+  const node = nodes.find((candidate) => candidate.id === moving);
+  if (!node) return nodes;
+  const rest = nodes.filter((candidate) => candidate.id !== moving);
+  const moved = { ...node, parent: to.parent };
+  const siblings = rest.filter((candidate) => candidate.parent === to.parent);
+  const before = to.index === null ? undefined : siblings[to.index];
+  if (before) {
+    const at = rest.indexOf(before);
+    return [...rest.slice(0, at), moved, ...rest.slice(at)];
+  }
+  const lastSibling = siblings[siblings.length - 1];
+  const at = lastSibling ? rest.indexOf(lastSibling) + 1 : rest.length;
+  return [...rest.slice(0, at), moved, ...rest.slice(at)];
+}

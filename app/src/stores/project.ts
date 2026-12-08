@@ -11,7 +11,7 @@ import {
   type Overview,
 } from "../api";
 import { Autosave, type SaveState } from "../autosave";
-import { type Destination, insertionPoint, sceneOrder } from "../tree";
+import { applyMove, type Destination, insertionPoint, sceneOrder } from "../tree";
 
 interface ProjectState {
   overview: Overview | null;
@@ -60,6 +60,9 @@ function withWords(nodes: NodeView[], id: string, words: number): NodeView[] {
   return nodes.map((node) => (above.has(node.id) ? { ...node, words: node.words + change } : node));
 }
 
+/** The number of nodes up to which the binder opens every folder. */
+const SMALL_PROJECT = 150;
+
 export const useProject = create<ProjectState>((set, get) => {
   const autosave = new Autosave({
     write: (id, text) => api.saveScene(id, text),
@@ -95,7 +98,12 @@ export const useProject = create<ProjectState>((set, get) => {
   const start = (overview: Overview) => {
     const first = sceneOrder(overview.nodes)[0] ?? null;
     const parents = new Map(overview.nodes.map((node) => [node.id, node.parent]));
-    const expanded = new Set<string>();
+    // A small book opens with every folder open. A large one opens at the first scene.
+    const expanded = new Set<string>(
+      overview.nodes.length <= SMALL_PROJECT
+        ? overview.nodes.filter((node) => node.kind === "folder").map((node) => node.id)
+        : [],
+    );
     for (
       let parent = first ? parents.get(first) : undefined;
       parent !== undefined;
@@ -213,10 +221,18 @@ export const useProject = create<ProjectState>((set, get) => {
     },
 
     move: async (id, destination) => {
-      await autosave.flush();
-      await apply(() => api.moveNode(id, destination.parent, destination.index));
-      if (destination.parent !== MANUSCRIPT) {
-        set((state) => ({ expanded: new Set(state.expanded).add(destination.parent) }));
+      const before = get().overview;
+      if (!before) return;
+      // The binder follows the writer at once. The answer of the Rust side replaces this.
+      const expanded = new Set(get().expanded);
+      if (destination.parent !== MANUSCRIPT) expanded.add(destination.parent);
+      set({ expanded, overview: { ...before, nodes: applyMove(before.nodes, id, destination) } });
+      try {
+        await autosave.flush();
+        set({ overview: await api.moveNode(id, destination.parent, destination.index) });
+      } catch (error) {
+        set({ overview: before });
+        fail(error);
       }
     },
 
