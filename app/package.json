@@ -12,8 +12,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@tauri-apps/api": "~2.11.1",
-    "@tauri-apps/plugin-dialog": "~2.7.3",
+    "@tauri-apps/api": "~2.13.0",
+    "@tauri-apps/plugin-dialog": "~2.9.0",
     "@tiptap/extension-bubble-menu": "^3.35.2",
     "@tiptap/pm": "^3.35.2",
     "@tiptap/react": "^3.35.2",
@@ -30,16 +30,16 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.10",
+    "@biomejs/biome": "^2.6.11",
     "@tauri-apps/cli": "^2.13.0",
     "@types/mdast": "^4.0.4",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "fast-check": "^4.11.0",
     "typescript": "^7.0.2",
-    "vite": "^8.4.1",
+    "vite": "^8.4.2",
     "vitest": "^5.1.2"
   }
 }
